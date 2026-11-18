@@ -8,7 +8,7 @@ version bump).
 
 from __future__ import annotations
 
-from fmr_client import FmrClient, SubmissionResult
+from fmr_client import FmrClient
 from pysdmx.errors import NotFound
 from pysdmx.model import Code, Codelist
 
@@ -81,7 +81,7 @@ def create_codelist(
             for c in (codes or [])
         ],
     )
-    return _submit_result(client.submit(new_codelist, dry_run=dry_run))
+    return client.submit(new_codelist, dry_run=dry_run).to_dict()
 
 
 def update_codelist(
@@ -149,13 +149,4 @@ def update_codelist(
         description=current.description,
         items=merged_codes,
     )
-    return _submit_result(client.submit(updated_codelist, dry_run=dry_run))
-
-
-def _submit_result(result: SubmissionResult) -> dict:
-    return {
-        "success": result.success,
-        "dry_run": result.dry_run,
-        "status_code": result.status_code,
-        "message": result.message,
-    }
+    return client.submit(updated_codelist, dry_run=dry_run).to_dict()

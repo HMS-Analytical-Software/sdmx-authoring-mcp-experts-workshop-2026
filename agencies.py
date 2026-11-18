@@ -21,7 +21,7 @@ fully-qualified one for ``agency_id``.
 
 from __future__ import annotations
 
-from fmr_client import FmrClient, SubmissionResult
+from fmr_client import FmrClient
 from pysdmx.model.__base import Agency, Contact
 from pysdmx.model.organisation import AgencyScheme
 
@@ -108,7 +108,7 @@ def create_agency(
         contacts=_build_contacts(contacts),
     )
     scheme = AgencyScheme(agency=parent_agency, items=[*existing_short, new_agency])
-    return _submit_result(client.submit(scheme, dry_run=dry_run))
+    return client.submit(scheme, dry_run=dry_run).to_dict()
 
 
 def update_agency(
@@ -154,13 +154,4 @@ def update_agency(
     )
     items = [updated if a.id == short_id else a for a in existing_short]
     scheme = AgencyScheme(agency=parent_agency, items=items)
-    return _submit_result(client.submit(scheme, dry_run=dry_run))
-
-
-def _submit_result(result: SubmissionResult) -> dict:
-    return {
-        "success": result.success,
-        "dry_run": result.dry_run,
-        "status_code": result.status_code,
-        "message": result.message,
-    }
+    return client.submit(scheme, dry_run=dry_run).to_dict()

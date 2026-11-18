@@ -1,4 +1,4 @@
-"""Runtime configuration for the SDMX authoring MCP server.
+"""Runtime configuration for the SDMX audit MCP server.
 
 All settings are sourced from environment variables so the component
 docker-compose can point them at the in-network FMR service without

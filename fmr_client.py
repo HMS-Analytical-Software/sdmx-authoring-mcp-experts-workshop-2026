@@ -17,7 +17,16 @@ from pysdmx.api.fmr import RegistryClient
 from pysdmx.errors import NotFound
 from pysdmx.io import read_sdmx, write_sdmx
 from pysdmx.io.format import Format
-from pysdmx.model import Codelist
+from pysdmx.model import (
+    Codelist,
+    ConceptScheme,
+    Dataflow,
+    DataflowInfo,
+    DataStructureDefinition,
+    MultiRepresentationMap,
+    RepresentationMap,
+    StructureMap,
+)
 
 
 @dataclass
@@ -36,6 +45,15 @@ class SubmissionResult:
     status_code: int | None
     message: str
     dry_run: bool
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return the stable result shape exposed by mutation tools."""
+        return {
+            "success": self.success,
+            "dry_run": self.dry_run,
+            "status_code": self.status_code,
+            "message": self.message,
+        }
 
 
 class FmrClient:
@@ -71,7 +89,13 @@ class FmrClient:
         ``RegistryClient`` has no wildcard listing method for codelists, so
         this queries the structure REST API directly and parses the response.
         """
-        url = f"{self._settings.fmr_sdmx_url}/structure/codelist/{agency}/all/all"
+        return self._list_structures("codelist", agency, Codelist)
+
+    def _list_structures(
+        self, path: str, agency: str, artefact_type: type
+    ) -> list[Any]:
+        """Fetch every version of one artefact type through the FMR structure API."""
+        url = f"{self._settings.fmr_sdmx_url}/structure/{path}/{agency}/all/all"
         response = httpx.get(
             url,
             headers={"Accept": "application/vnd.sdmx.structure+xml;version=3.0.0"},
@@ -81,7 +105,100 @@ class FmrClient:
             return []
         response.raise_for_status()
         message = read_sdmx(response.text)
-        return [s for s in (message.structures or []) if isinstance(s, Codelist)]
+        return [s for s in (message.structures or []) if isinstance(s, artefact_type)]
+
+    def get_concept_scheme(
+        self, agency: str, id: str, version: str = "+"
+    ) -> ConceptScheme:
+        """Return a single concept scheme. Raises ``pysdmx.errors.NotFound`` if absent."""
+        return self._registry.get_concepts(agency, id, version)
+
+    def list_concept_schemes(self, agency: str) -> list[ConceptScheme]:
+        """Return all concept schemes maintained by ``agency``."""
+        return self._list_structures("conceptscheme", agency, ConceptScheme)
+
+    def get_data_structure(
+        self, agency: str, id: str, version: str = "+"
+    ) -> DataStructureDefinition:
+        """Return a single data structure. Raises ``NotFound`` if absent."""
+        results = self._registry.get_data_structures(agency, id, version)
+        if not results:
+            raise NotFound(
+                "Not found",
+                f"DataStructureDefinition '{agency}:{id}({version})' not found.",
+            )
+        return results[0]
+
+    def list_data_structures(self, agency: str) -> list[DataStructureDefinition]:
+        """Return every version of data structures maintained by ``agency``."""
+        return self._list_structures("datastructure", agency, DataStructureDefinition)
+
+    def list_dataflows(self, agency: str) -> list[Dataflow]:
+        """Return every version of dataflows maintained by ``agency``."""
+        return self._list_structures("dataflow", agency, Dataflow)
+
+    def get_dataflows(
+        self, agency: str = "*", dataflow_id: str = "*", version: str = "~"
+    ) -> list[Dataflow]:
+        """Return the dataflow(s) matching the supplied parameters."""
+        try:
+            return list(self._registry.get_dataflows(agency, dataflow_id, version))
+        except NotFound:
+            return []
+
+    def get_dataflow_structure(
+        self, agency: str, dataflow_id: str, version: str = "+"
+    ) -> DataflowInfo:
+        """Return a dataflow's core info plus its resolved schema."""
+        return self._registry.get_dataflow_details(
+            agency, dataflow_id, version, detail="schema"
+        )
+
+    def get_structure_map(
+        self, agency: str, id: str, version: str = "+"
+    ) -> StructureMap:
+        """Return a single structure map. Raises ``NotFound`` if absent."""
+        return self._registry.get_mapping(agency, id, version)
+
+    def list_structure_maps(self, agency: str) -> list[StructureMap]:
+        """Return all structure maps maintained by ``agency``."""
+        return self._list_structures("structuremap", agency, StructureMap)
+
+    def get_representation_map(
+        self, agency: str, id: str, version: str = "+"
+    ) -> RepresentationMap:
+        """Return a single-source/-target representation map."""
+        result = self._registry.get_code_map(agency, id, version)
+        if isinstance(result, MultiRepresentationMap):
+            raise ValueError(
+                f"'{agency}:{id}({version})' is a MultiRepresentationMap; "
+                "use get_multi_representation_map instead."
+            )
+        return result
+
+    def list_representation_maps(self, agency: str) -> list[RepresentationMap]:
+        """Return all single-source/-target representation maps maintained by ``agency``."""
+        return self._list_structures("representationmap", agency, RepresentationMap)
+
+    def get_multi_representation_map(
+        self, agency: str, id: str, version: str = "+"
+    ) -> MultiRepresentationMap:
+        """Return a multi-source/-target representation map."""
+        result = self._registry.get_code_map(agency, id, version)
+        if not isinstance(result, MultiRepresentationMap):
+            raise ValueError(
+                f"'{agency}:{id}({version})' is a RepresentationMap, not a "
+                "MultiRepresentationMap; use get_representation_map instead."
+            )
+        return result
+
+    def list_multi_representation_maps(
+        self, agency: str
+    ) -> list[MultiRepresentationMap]:
+        """Return all multi-source/-target representation maps maintained by ``agency``."""
+        return self._list_structures(
+            "representationmap", agency, MultiRepresentationMap
+        )
 
     # --- Writes ------------------------------------------------------------
 

@@ -1,55 +1,104 @@
 # sdmx-authoring-mcp
 
-First-party Python MCP server exposing tools to create and update **agencies**
-and **codelists** in the lab's Fusion Metadata Registry (FMR), backed by
-server-side [`pysdmx`](https://pypi.org/project/pysdmx/). Runs directly with
-`uv run server.py` (PEP 723 inline dependencies, no install step) - all files
-are plain sibling modules, not an installed package.
+A first-party Python MCP server for authoring SDMX artefacts in the lab's
+Fusion Metadata Registry (FMR). It exposes agency and codelist management, as
+well as the artefacts and rules needed to build dataflow mappings. FMR reads
+and writes are handled server-side with
+[`pysdmx`](https://pypi.org/project/pysdmx/).
 
-## Contents
+Run the server with `uv run server.py`. Dependencies are declared in the
+script using PEP 723, so `uv` installs them when needed. The source files are
+plain sibling modules rather than an installed Python package.
 
-| File | Purpose |
-| ---- | ------- |
-| `config.py` | `pydantic-settings`-based configuration (FMR URLs/credentials, bind host/port). |
-| `fmr_client.py` | Read access via `pysdmx.api.fmr.RegistryClient` (plus a direct REST call for codelist listing, which the client does not expose) and a `submit()` helper that serialises with `write_sdmx()` and POSTs to FMR's secure submission endpoint. |
-| `agencies.py` | Agency list/create/update logic, including the id-normalisation needed because `pysdmx` returns fully-qualified agency ids (see below). |
-| `codelists.py` | Codelist list/get/create/update logic (in-place code merge). |
-| `server.py` | `FastMCP` (from the official `mcp` SDK, pinned `mcp<2` - v2 renamed this to `MCPServer` with a different API) server wiring the above as MCP tools, served over Streamable HTTP at `/mcp`. Run this directly. |
-| `__main__.py` | Alternate entrypoint (`python -m sdmx_authoring_mcp` style) that also runs the Streamable HTTP server. |
+## Capabilities
 
-## Why the official `mcp` SDK instead of `fastmcp`
+- **Agencies:** list, create, and update agency schemes and agencies.
+- **Codelists:** list, get, create, and update codelists and codes.
+- **Concept schemes:** list, get, create, and update concepts.
+- **Data structures:** list, get, create, and update dimensions, measures,
+  attributes, and groups in a `DataStructureDefinition`.
+- **Dataflows:** list and create dataflows, and inspect a dataflow's resolved
+  component schema.
+- **Representation maps:** list, get, create, and update single-source and
+  multi-source value mappings.
+- **Structure maps:** list, get, create, and update component, multi-component,
+  fixed-value, implicit, and date-pattern mapping rules.
 
-This server uses the official
-[`mcp`](https://github.com/modelcontextprotocol/python-sdk) Python SDK's
-`mcp.server.fastmcp.FastMCP`, which supports Streamable HTTP transport
-without an extra third-party dependency. Pinned to `mcp<2`: the installed-by-
-default `mcp` 2.x renamed `FastMCP` to `MCPServer` with a different API.
+The MCP tools are registered in `server.py`; the artefact logic lives in
+separate modules, with FMR access centralized in `fmr_client.py`.
 
-## Agency id normalisation
+## Mapping workflow
 
-`RegistryClient.get_agencies(parent_agency)` returns each `Agency.id` fully
-qualified with its ancestor path (e.g. `BIS.CBS` for the `CBS` agency under
-`BIS`), even though the underlying SDMX-ML stores just the short local id
-(`CBS`). Resubmitting an `AgencyScheme` with the fully-qualified id fails
-FMR's id-format validation (dots are not a valid SDMX id character). See
-`agencies._short_id()` - all create/update logic normalises to the short id
-before constructing artefacts for submission, and accepts either form as
-input.
+Build the workflow in dependency order:
 
-## In-place merge safety
+1. Create a `ConceptScheme` and the required `Codelist` artefacts.
+2. Create a `DataStructureDefinition` that references their concepts and values.
+3. Create source and target `Dataflow`s that reference their data structures.
+4. Create required `RepresentationMap` or `MultiRepresentationMap` value conversions.
+5. Connect the dataflows with a `StructureMap` that references those maps.
 
-`create_agency`/`update_agency`/`update_codelist` all fetch the current
-artefact, merge the change in Python, and resubmit the complete artefact
-(entire agency list, or entire code list). This was empirically verified
-against the lab's local FMR: resubmitting the same `Codelist` id+version with
-an expanded code list correctly results in the union of codes, not a
-destructive replace - see the package tests.
+Call `get_dataflow_structure` to discover component ids before writing mapping
+rules. Create any referenced `RepresentationMap` or `MultiRepresentationMap`
+first. Artefacts are referenced, not embedded: reference parameters accept a
+URN string or a coordinate object such as
+`{"agency": "BIS", "id": "EXAMPLE", "version": "1.0"}`.
 
-## Local build & run
+## Input shapes
+
+All shapes below are JSON objects passed inside the corresponding MCP list or
+argument. Fields marked optional may be omitted.
+
+- **Concepts** (`create_concept_scheme.concepts`):
+  `{"id": "FREQ", "name": "Frequency", "description": "...", "data_type": "String", "codelist": {"agency": "BIS", "id": "FREQ_CL", "version": "1.0"}, "facets": {"min_length": 1}}`.
+  `codelist` accepts a URN or coordinates. `facets` accepts pysdmx `Facets`
+  fields: `min_length`, `max_length`, `min_value`, `max_value`, `start_value`,
+  `end_value`, `interval`, `time_interval`, `decimals`, `pattern`, `start_time`,
+  `end_time`, `is_sequence`, and `is_multilingual`.
+- **Data structure components** (`create_data_structure.components`, and
+  `add_components`/`modify_components`):
+  `{"id": "FREQ", "role": "dimension", "required": true, "concept_id": "FREQ", "concept_scheme": {"agency": "BIS", "id": "CONCEPTS", "version": "1.0"}, "data_type": "String", "codelist": {"agency": "BIS", "id": "FREQ_CL", "version": "1.0"}, "attachment_level": "O", "local_facets": {"min_length": 1}, "name": "Frequency", "description": "..."}`.
+  Required fields are `id`, `role` (`dimension`, `measure`, or `attribute`),
+  `required`, `concept_id`, and `concept_scheme` (URN or coordinates).
+  `attachment_level` is required only for attributes; `data_type`, `codelist`,
+  `local_facets`, `name`, and `description` are optional. `modify_components`
+  merges supplied fields into the existing component; an explicit `null` clears
+  an optional field.
+- **Groups** (`create_data_structure.groups` or optional `update_data_structure.groups`):
+  `{"id": "FREQ_GROUP", "dimensions": ["FREQ"]}`. Every listed id must
+  identify a dimension in the resulting data structure. Supplying groups on
+  update replaces the complete group list; omitting it keeps existing groups.
+- **Value maps** (`value_maps`): a single-value entry is
+  `{"source": "US", "target": "USA", "valid_from": "2020-01-01T00:00:00", "valid_to": "2030-01-01T00:00:00"}`;
+  multi-value entries use string arrays for `source` and `target`.
+  `valid_from` and `valid_to` are optional ISO datetime strings (or datetimes
+  when calling the Python functions). The current pysdmx SDMX-ML writer omits
+  these attributes, so they do not survive an FMR round trip.
+- **Structure-map rules** (`create_structure_map.maps`, `add_maps`,
+  `modify_maps`) use a `type` discriminator:
+  - `component`: `{"type": "component", "source": "FREQ", "target": "FREQ", "representation_map": "RepresentationMap=BIS:FREQ_MAP(1.0)"}`
+  - `multi_component`: `{"type": "multi_component", "source": ["COUNTRY", "CURRENCY"], "target": ["CURRENCY"], "representation_map": {"agency": "BIS", "id": "MULTI_MAP", "version": "1.0"}}`
+  - `fixed_value`: `{"type": "fixed_value", "target": "STATUS", "value": "F", "located_in": "target"}` (`located_in` defaults to `target`)
+  - `implicit`: `{"type": "implicit", "source": "OLD_ID", "target": "NEW_ID"}`
+  - `date_pattern`: `{"type": "date_pattern", "source": "TIME_PERIOD", "target": "TIME_PERIOD", "pattern": "MMM yy", "frequency": "M", "id": "DATE_RULE", "locale": "en", "pattern_type": "fixed", "resolve_period": "startOfPeriod"}`. `id`, `locale`, `pattern_type`, and `resolve_period` are optional.
+  Rules must have unique targets. `representation_map` accepts a URN or
+  coordinates.
+
+## Authoring behavior
+
+- Create operations reject an artefact that already exists at the requested agency, id, and version.
+- Updates merge into the existing artefact at the same id/version without a version bump; duplicate additions and missing targets are rejected.
+- Pass `dry_run=true` to preview a mutation without submitting it to the FMR.
+
+Agency ids returned by `RegistryClient.get_agencies(parent_agency)` may include
+their ancestor path (for example `BIS.CBS` for the `CBS` agency under `BIS`),
+while SDMX-ML stores the short local id (`CBS`). The agency tools normalize
+these ids before submission and accept either form as input.
+
+## Run locally
+
+Set the FMR URLs and credentials for the environment, then launch the server:
 
 ```bash
-# Runs directly - dependencies are declared inline in server.py (PEP 723),
-# uv installs them into an ephemeral environment on first run.
 FMR_SDMX_URL=http://localhost:5000/sdmx/v2 \
 FMR_SUBMIT_URL=http://localhost:5000/ws/secure/sdmxapi/rest/ \
 FMR_ROOT_USER=demo \
@@ -57,18 +106,27 @@ FMR_ROOT_PASSWORD=password \
 uv run server.py
 ```
 
-Inside the aio-sandbox, `fmr` (the in-network service name) resolves on the
-shared docker network; standalone runs need the labspace stack up and FMR
-reachable at the URLs above (adjust host/port to match).
+Inside the aio-sandbox, use the FMR service name on the shared Docker network.
+For standalone runs, start the labspace stack and use a host/port reachable
+from the server process. The server uses the official
+[`mcp`](https://github.com/modelcontextprotocol/python-sdk) SDK's
+`FastMCP` implementation and serves Streamable HTTP at `/mcp`.
 
 ## Tests
+
+Run the full suite with:
 
 ```bash
 uv run pytest
 ```
 
-Tests call the tool-implementation functions (`agencies.py`/`codelists.py`)
-directly against a live FMR instance (skipped if unreachable), rather than
-driving the MCP JSON-RPC transport - the `FastMCP` tool-dispatch wrapper in
-`server.py` is trivial and adds no behaviour worth re-testing through the
-protocol layer.
+The tests call tool implementation functions directly rather than going
+through the MCP transport. Integration tests use a live FMR and skip when it
+is unreachable. Tests create UUID-scoped artefacts but the FMR currently has
+no cleanup in this suite; repeated runs therefore leave test artefacts in the
+registry. The installed `pysdmx` SDMX-ML writer currently omits `ValueMap`
+validity-date attributes, so those dates are not preserved by an FMR round trip.
+
+List tools return every version (including older and draft versions), using
+the FMR structure endpoint's `all/all` selectors. Get tools default to `+`
+where applicable, which asks pysdmx/FMR to resolve the latest version.

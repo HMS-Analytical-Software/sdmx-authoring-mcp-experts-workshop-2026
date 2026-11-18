@@ -1,4 +1,4 @@
-"""Entrypoint: runs the SDMX authoring MCP server over Streamable HTTP."""
+"""Entrypoint: runs the SDMX audit MCP server over Streamable HTTP."""
 
 from server import mcp
 

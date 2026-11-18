@@ -1,4 +1,4 @@
-"""Pytest fixtures for sdmx-authoring-mcp tests.
+"""Pytest fixtures for sdmx-audit-mcp tests.
 
 Tests drive the tool-implementation functions (agencies.py/codelists.py)
 directly against a live FMR instance rather than the MCP transport - the

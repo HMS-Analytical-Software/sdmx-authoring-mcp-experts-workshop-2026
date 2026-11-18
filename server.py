@@ -16,6 +16,11 @@ from __future__ import annotations
 
 import agencies
 import codelists
+import concept_schemes
+import data_structures
+import dataflows
+import representation_maps
+import structure_maps
 from config import get_settings
 from fmr_client import FmrClient
 from mcp.server.fastmcp import FastMCP
@@ -26,12 +31,14 @@ mcp = FastMCP(
     name="sdmx-authoring",
     instructions=(
         "Create and update SDMX agencies and codelists in the lab's Fusion "
-        "Metadata Registry (FMR). Agencies are organised per parent (e.g. the "
-        "root scheme 'SDMX' lists top-level agencies such as BIS; 'BIS' in "
-        "turn lists its own sub-agencies). Codelist updates merge codes into "
-        "the existing id+version rather than creating a new version. Pass "
-        "dry_run=true on any create/update tool to preview the SDMX message "
-        "that would be submitted without changing the registry."
+        "Metadata Registry (FMR), and author mappings in this order: "
+        "ConceptScheme -> Codelist -> DataStructureDefinition -> Dataflow -> "
+        "RepresentationMap (or MultiRepresentationMap) -> StructureMap. "
+        "Use get_dataflow_structure to discover component ids before mapping; "
+        "create referenced representation maps first. Agencies are organised "
+        "per parent (e.g. 'SDMX' lists top-level agencies such as BIS). "
+        "Codelist updates merge codes into the existing id+version. "
+        "dry_run=true previews any create/update without changing the registry."
     ),
     host=settings.host,
     port=settings.port,
@@ -129,6 +136,413 @@ def update_codelist(
     """
     return codelists.update_codelist(
         _client(), agency, codelist_id, version, add_codes, modify_codes, dry_run
+    )
+
+
+@mcp.tool()
+def list_concept_schemes(agency: str) -> list[dict]:
+    """List concept schemes maintained by ``agency``."""
+    return concept_schemes.list_concept_schemes(_client(), agency)
+
+
+@mcp.tool()
+def get_concept_scheme(agency: str, concept_scheme_id: str, version: str = "+") -> dict:
+    """Return a concept scheme."""
+    return concept_schemes.get_concept_scheme(
+        _client(), agency, concept_scheme_id, version
+    )
+
+
+@mcp.tool()
+def create_concept_scheme(
+    agency: str,
+    concept_scheme_id: str,
+    version: str,
+    name: str,
+    description: str | None = None,
+    concepts: list[dict] | None = None,
+    dry_run: bool = False,
+) -> dict:
+    """Create a concept scheme with its concepts.
+
+    Each concept has ``id`` and ``name``, with optional ``description``,
+    ``data_type``, ``codelist`` (URN or coordinates), and ``facets``.
+    """
+    return concept_schemes.create_concept_scheme(
+        _client(),
+        agency,
+        concept_scheme_id,
+        version,
+        name,
+        description,
+        concepts,
+        dry_run,
+    )
+
+
+@mcp.tool()
+def update_concept_scheme(
+    agency: str,
+    concept_scheme_id: str,
+    version: str,
+    add_concepts: list[dict] | None = None,
+    modify_concepts: list[dict] | None = None,
+    dry_run: bool = False,
+) -> dict:
+    """Add or partially modify concepts in an existing concept scheme.
+
+    Entries use ``id`` and optional ``name``, ``description``, ``data_type``,
+    ``codelist``, and ``facets``; omitted fields on modifications are retained.
+    """
+    return concept_schemes.update_concept_scheme(
+        _client(),
+        agency,
+        concept_scheme_id,
+        version,
+        add_concepts,
+        modify_concepts,
+        dry_run,
+    )
+
+
+@mcp.tool()
+def list_data_structures(agency: str) -> list[dict]:
+    """List data structures maintained by ``agency``."""
+    return data_structures.list_data_structures(_client(), agency)
+
+
+@mcp.tool()
+def get_data_structure(agency: str, data_structure_id: str, version: str = "+") -> dict:
+    """Return a data structure definition."""
+    return data_structures.get_data_structure(
+        _client(), agency, data_structure_id, version
+    )
+
+
+@mcp.tool()
+def create_data_structure(
+    agency: str,
+    data_structure_id: str,
+    version: str,
+    name: str,
+    description: str | None,
+    components: list[dict],
+    groups: list[dict] | None = None,
+    dry_run: bool = False,
+) -> dict:
+    """Create a data structure definition with components and optional groups.
+
+    Components require ``id``, ``role``, ``required``, ``concept_id``, and
+    ``concept_scheme`` (URN or coordinates); optional fields are
+    ``attachment_level``, ``data_type``, ``codelist``, ``local_facets``,
+    ``name``, and ``description``. Groups use ``{id, dimensions}``.
+    """
+    return data_structures.create_data_structure(
+        _client(),
+        agency,
+        data_structure_id,
+        version,
+        name,
+        description,
+        components,
+        groups,
+        dry_run,
+    )
+
+
+@mcp.tool()
+def update_data_structure(
+    agency: str,
+    data_structure_id: str,
+    version: str,
+    add_components: list[dict] | None = None,
+    modify_components: list[dict] | None = None,
+    remove_component_ids: list[str] | None = None,
+    groups: list[dict] | None = None,
+    dry_run: bool = False,
+) -> dict:
+    """Add, partially modify, or remove components in a data structure.
+
+    Add and modify entries use the component shape of ``create_data_structure``;
+    modifications retain omitted fields. ``remove_component_ids`` is a list of
+    ids. Optional ``groups`` replaces the full list using ``{id, dimensions}``.
+    Set ``attachment_level`` to null when changing an attribute to another role.
+    """
+    return data_structures.update_data_structure(
+        _client(),
+        agency,
+        data_structure_id,
+        version,
+        add_components,
+        modify_components,
+        remove_component_ids,
+        groups,
+        dry_run,
+    )
+
+
+@mcp.tool()
+def list_dataflows(agency: str) -> list[dict]:
+    """List dataflows maintained by ``agency``."""
+    return dataflows.list_dataflows(_client(), agency)
+
+
+@mcp.tool()
+def get_dataflow_structure(agency: str, dataflow_id: str, version: str = "+") -> dict:
+    """Return a dataflow and its resolved component definitions."""
+    return dataflows.get_dataflow_structure(_client(), agency, dataflow_id, version)
+
+
+@mcp.tool()
+def create_dataflow(
+    agency: str,
+    dataflow_id: str,
+    version: str,
+    name: str,
+    description: str | None,
+    data_structure: dict | str,
+    dry_run: bool = False,
+) -> dict:
+    """Create a dataflow referencing a data structure definition."""
+    return dataflows.create_dataflow(
+        _client(),
+        agency,
+        dataflow_id,
+        version,
+        name,
+        description,
+        data_structure,
+        dry_run,
+    )
+
+
+@mcp.tool()
+def list_representation_maps(agency: str) -> list[dict]:
+    """List single-source representation maps maintained by ``agency``."""
+    return representation_maps.list_representation_maps(_client(), agency)
+
+
+@mcp.tool()
+def get_representation_map(
+    agency: str, representation_map_id: str, version: str = "+"
+) -> dict:
+    """Return a single-source representation map."""
+    return representation_maps.get_representation_map(
+        _client(), agency, representation_map_id, version
+    )
+
+
+@mcp.tool()
+def create_representation_map(
+    agency: str,
+    representation_map_id: str,
+    version: str,
+    name: str,
+    description: str | None,
+    source: dict | str,
+    target: dict | str,
+    value_maps: list[dict],
+    dry_run: bool = False,
+) -> dict:
+    """Create a representation map between two codelists or enumerations.
+
+    Each ``value_maps`` entry has ``source`` and ``target``, plus optional
+    ``valid_from`` and ``valid_to`` ISO datetimes. The current pysdmx writer
+    drops validity dates on FMR round trips.
+    """
+    return representation_maps.create_representation_map(
+        _client(),
+        agency,
+        representation_map_id,
+        version,
+        name,
+        description,
+        source,
+        target,
+        value_maps,
+        dry_run,
+    )
+
+
+@mcp.tool()
+def update_representation_map(
+    agency: str,
+    representation_map_id: str,
+    version: str,
+    add_value_maps: list[dict] | None = None,
+    modify_value_maps: list[dict] | None = None,
+    remove_value_maps: list[str] | None = None,
+    dry_run: bool = False,
+) -> dict:
+    """Add, modify, or remove entries in a representation map.
+
+    ``add_value_maps`` and ``modify_value_maps`` use ``{source, target,
+    valid_from?, valid_to?}``; ``remove_value_maps`` lists source values.
+    The current pysdmx writer drops validity dates on FMR round trips.
+    """
+    return representation_maps.update_representation_map(
+        _client(),
+        agency,
+        representation_map_id,
+        version,
+        add_value_maps,
+        modify_value_maps,
+        remove_value_maps,
+        dry_run,
+    )
+
+
+@mcp.tool()
+def list_multi_representation_maps(agency: str) -> list[dict]:
+    """List multi-source representation maps maintained by ``agency``."""
+    return representation_maps.list_multi_representation_maps(_client(), agency)
+
+
+@mcp.tool()
+def get_multi_representation_map(
+    agency: str, representation_map_id: str, version: str = "+"
+) -> dict:
+    """Return a multi-source representation map."""
+    return representation_maps.get_multi_representation_map(
+        _client(), agency, representation_map_id, version
+    )
+
+
+@mcp.tool()
+def create_multi_representation_map(
+    agency: str,
+    representation_map_id: str,
+    version: str,
+    name: str,
+    description: str | None,
+    sources: list[dict | str],
+    targets: list[dict | str],
+    value_maps: list[dict],
+    dry_run: bool = False,
+) -> dict:
+    """Create a representation map with multiple source and target values.
+
+    Each ``value_maps`` entry has source and target string lists, with optional
+    ``valid_from`` and ``valid_to`` ISO datetimes. The current pysdmx writer
+    drops validity dates on FMR round trips.
+    """
+    return representation_maps.create_multi_representation_map(
+        _client(),
+        agency,
+        representation_map_id,
+        version,
+        name,
+        description,
+        sources,
+        targets,
+        value_maps,
+        dry_run,
+    )
+
+
+@mcp.tool()
+def update_multi_representation_map(
+    agency: str,
+    representation_map_id: str,
+    version: str,
+    add_value_maps: list[dict] | None = None,
+    modify_value_maps: list[dict] | None = None,
+    remove_value_maps: list[list[str]] | None = None,
+    dry_run: bool = False,
+) -> dict:
+    """Add, modify, or remove multi-value entries in a representation map.
+
+    Add and modify entries use ``{source: [...], target: [...], valid_from?,
+    valid_to?}``; removals list source string arrays. The current pysdmx writer
+    drops validity dates on FMR round trips.
+    """
+    return representation_maps.update_multi_representation_map(
+        _client(),
+        agency,
+        representation_map_id,
+        version,
+        add_value_maps,
+        modify_value_maps,
+        remove_value_maps,
+        dry_run,
+    )
+
+
+@mcp.tool()
+def list_structure_maps(agency: str) -> list[dict]:
+    """List structure maps maintained by ``agency``."""
+    return structure_maps.list_structure_maps(_client(), agency)
+
+
+@mcp.tool()
+def get_structure_map(agency: str, structure_map_id: str, version: str = "+") -> dict:
+    """Return a structure map."""
+    return structure_maps.get_structure_map(
+        _client(), agency, structure_map_id, version
+    )
+
+
+@mcp.tool()
+def create_structure_map(
+    agency: str,
+    structure_map_id: str,
+    version: str,
+    name: str,
+    description: str | None,
+    source_structure: dict | str,
+    target_structure: dict | str,
+    maps: list[dict],
+    dry_run: bool = False,
+) -> dict:
+    """Create a structure map linking source and target structures.
+
+    Each ``maps`` rule has a ``type``: ``component`` uses source, target, and
+    representation_map; ``multi_component`` uses source/target lists and
+    representation_map; ``fixed_value`` uses target/value and optional
+    located_in; ``implicit`` uses source/target; ``date_pattern`` uses
+    source/target/pattern/frequency and optional id/locale/pattern_type/
+    resolve_period. Targets must be unique.
+    """
+    return structure_maps.create_structure_map(
+        _client(),
+        agency,
+        structure_map_id,
+        version,
+        name,
+        description,
+        source_structure,
+        target_structure,
+        maps,
+        dry_run,
+    )
+
+
+@mcp.tool()
+def update_structure_map(
+    agency: str,
+    structure_map_id: str,
+    version: str,
+    add_maps: list[dict] | None = None,
+    modify_maps: list[dict] | None = None,
+    remove_map_targets: list[str] | None = None,
+    dry_run: bool = False,
+) -> dict:
+    """Add, modify, or remove rules in a structure map.
+
+    ``add_maps`` and ``modify_maps`` use the rule shapes of
+    ``create_structure_map``; modifications identify the existing target.
+    ``remove_map_targets`` is a list of target ids (or target lists encoded as
+    strings for multi-component rules).
+    """
+    return structure_maps.update_structure_map(
+        _client(),
+        agency,
+        structure_map_id,
+        version,
+        add_maps,
+        modify_maps,
+        remove_map_targets,
+        dry_run,
     )
 
 
