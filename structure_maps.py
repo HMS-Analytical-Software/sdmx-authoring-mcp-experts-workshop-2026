@@ -72,6 +72,27 @@ def _required_string(values: dict, key: str) -> str:
     return value
 
 
+def _rule_representation_map_ref(values: dict) -> str:
+    context = (
+        f"{values['type']!r} rule from {values.get('source')!r} "
+        f"to {values.get('target')!r}"
+    )
+    if values.get("representation_map") is None:
+        guidance = (
+            " Use type='implicit' for a direct copy without value conversion."
+            if values["type"] == "component"
+            else ""
+        )
+        raise ValueError(
+            f"The {context} requires 'representation_map' "
+            f"(a URN or coordinate dict).{guidance}"
+        )
+    try:
+        return _resolve_representation_map_ref(values["representation_map"])
+    except ValueError as exc:
+        raise ValueError(f"Invalid 'representation_map' in {context}: {exc}") from exc
+
+
 def _dict_to_map_rule(values: dict):
     if not isinstance(values, dict):
         raise ValueError("Each structure map rule must be a dictionary.")
@@ -80,7 +101,7 @@ def _dict_to_map_rule(values: dict):
         return ComponentMap(
             source=_required_string(values, "source"),
             target=_required_string(values, "target"),
-            values=_resolve_representation_map_ref(values.get("representation_map")),
+            values=_rule_representation_map_ref(values),
         )
     if rule_type == "multi_component":
         source = values.get("source")
@@ -100,7 +121,7 @@ def _dict_to_map_rule(values: dict):
         return MultiComponentMap(
             source=list(source),
             target=list(target),
-            values=_resolve_representation_map_ref(values.get("representation_map")),
+            values=_rule_representation_map_ref(values),
         )
     if rule_type == "fixed_value":
         target = _required_string(values, "target")
@@ -275,7 +296,7 @@ def list_structure_maps(client: FmrClient, agency: str) -> list[dict]:
 
 
 def get_structure_map(
-    client: FmrClient, agency: str, structure_map_id: str, version: str = "+"
+    client: FmrClient, agency: str, structure_map_id: str, version: str = "~"
 ) -> dict:
     """Return one structure map; FMR returns fixed-value rules after other rules."""
     try:

@@ -78,7 +78,7 @@ class FmrClient:
             return []
 
     def get_codelist(
-        self, agency: str, codelist_id: str, version: str = "+"
+        self, agency: str, codelist_id: str, version: str = "~"
     ) -> Codelist:
         """Return a single codelist. Raises ``pysdmx.errors.NotFound`` if absent."""
         return self._registry.get_codes(agency, codelist_id, version)
@@ -108,7 +108,7 @@ class FmrClient:
         return [s for s in (message.structures or []) if isinstance(s, artefact_type)]
 
     def get_concept_scheme(
-        self, agency: str, id: str, version: str = "+"
+        self, agency: str, id: str, version: str = "~"
     ) -> ConceptScheme:
         """Return a single concept scheme. Raises ``pysdmx.errors.NotFound`` if absent."""
         return self._registry.get_concepts(agency, id, version)
@@ -118,7 +118,7 @@ class FmrClient:
         return self._list_structures("conceptscheme", agency, ConceptScheme)
 
     def get_data_structure(
-        self, agency: str, id: str, version: str = "+"
+        self, agency: str, id: str, version: str = "~"
     ) -> DataStructureDefinition:
         """Return a single data structure. Raises ``NotFound`` if absent."""
         results = self._registry.get_data_structures(agency, id, version)
@@ -147,7 +147,7 @@ class FmrClient:
             return []
 
     def get_dataflow_structure(
-        self, agency: str, dataflow_id: str, version: str = "+"
+        self, agency: str, dataflow_id: str, version: str = "~"
     ) -> DataflowInfo:
         """Return a dataflow's core info plus its resolved schema."""
         return self._registry.get_dataflow_details(
@@ -155,7 +155,7 @@ class FmrClient:
         )
 
     def get_structure_map(
-        self, agency: str, id: str, version: str = "+"
+        self, agency: str, id: str, version: str = "~"
     ) -> StructureMap:
         """Return a single structure map. Raises ``NotFound`` if absent."""
         return self._registry.get_mapping(agency, id, version)
@@ -165,7 +165,7 @@ class FmrClient:
         return self._list_structures("structuremap", agency, StructureMap)
 
     def get_representation_map(
-        self, agency: str, id: str, version: str = "+"
+        self, agency: str, id: str, version: str = "~"
     ) -> RepresentationMap:
         """Return a single-source/-target representation map."""
         result = self._registry.get_code_map(agency, id, version)
@@ -181,7 +181,7 @@ class FmrClient:
         return self._list_structures("representationmap", agency, RepresentationMap)
 
     def get_multi_representation_map(
-        self, agency: str, id: str, version: str = "+"
+        self, agency: str, id: str, version: str = "~"
     ) -> MultiRepresentationMap:
         """Return a multi-source/-target representation map."""
         result = self._registry.get_code_map(agency, id, version)

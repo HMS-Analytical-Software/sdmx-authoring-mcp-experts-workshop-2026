@@ -2,6 +2,7 @@
 
 import uuid
 from typing import cast
+from unittest.mock import Mock
 
 import codelists
 import concept_schemes
@@ -11,7 +12,8 @@ import pytest
 import representation_maps
 import structure_maps
 from fmr_client import FmrClient, SubmissionResult
-from pysdmx.model import MultiComponentMap, StructureMap
+from pysdmx.errors import NotFound
+from pysdmx.model import ImplicitComponentMap, MultiComponentMap, StructureMap
 
 AGENCY = "BIS"
 
@@ -498,6 +500,120 @@ def test_structure_map_rule_conversion():
         structure_maps._map_target_key({"type": "zzz"})
     with pytest.raises(ValueError, match="Unknown map rule type"):
         structure_maps._map_target_key({"type": []})
+
+
+@pytest.mark.parametrize("rule_type", ["component", "multi_component"])
+@pytest.mark.parametrize("reference", [{}, {"representation_map": None}])
+def test_missing_representation_map_identifies_rule(rule_type, reference):
+    """Missing references identify the rule, not unrelated representation maps."""
+    rule = {
+        "type": rule_type,
+        "source": "OBS_VALUE" if rule_type == "component" else ["METRIC"],
+        "target": "OBS_VALUE" if rule_type == "component" else ["BS_ITEM"],
+        **reference,
+    }
+    with pytest.raises(ValueError) as error:
+        structure_maps._dict_to_map_rule(rule)
+
+    message = str(error.value)
+    assert rule_type in message
+    assert repr(rule["source"]) in message
+    assert repr(rule["target"]) in message
+    assert "requires 'representation_map'" in message
+    if rule_type == "component":
+        assert "type='implicit'" in message
+
+
+@pytest.mark.parametrize("reference", ["", 42, {"id": "RM"}])
+def test_invalid_representation_map_identifies_rule(reference):
+    with pytest.raises(ValueError, match="Invalid 'representation_map'.*OBS_VALUE"):
+        structure_maps._dict_to_map_rule(
+            {
+                "type": "component",
+                "source": "OBS_VALUE",
+                "target": "OBS_VALUE",
+                "representation_map": reference,
+            }
+        )
+
+
+@pytest.mark.parametrize("reference_form", ["urn", "coordinates"])
+def test_direct_measure_copy_with_multi_representation_maps(reference_form):
+    """The reported mapping accepts both reference forms after fixing OBS_VALUE."""
+    agency = "DEMO_BANK"
+    prefix = "urn:sdmx:org.sdmx.infomodel.structuremapping.RepresentationMap="
+
+    def reference(map_id):
+        if reference_form == "urn":
+            return f"{prefix}{agency}:{map_id}(1.0)"
+        return {"agency": agency, "id": map_id, "version": "1.0"}
+
+    rules = (
+        [
+            {"type": "implicit", "source": name, "target": name}
+            for name in ("BANK", "TIME_PERIOD", "OBS_VALUE")
+        ]
+        + [
+            {
+                "type": "multi_component",
+                "source": ["METRIC"],
+                "target": ["BS_ITEM", "BS_SUFFIX", "DATA_TYPE", "CURRENCY_TRANS"],
+                "representation_map": reference("RM_METRIC_TO_BSI_ATTRIBUTES"),
+            },
+            {
+                "type": "multi_component",
+                "source": ["BANK", "CUSTOMER_SEGMENT"],
+                "target": ["BS_COUNT_SECTOR"],
+                "representation_map": reference("RM_BANK_SEGMENT_TO_SECTOR"),
+            },
+        ]
+        + [
+            {"type": "fixed_value", "target": target, "value": value}
+            for target, value in (
+                ("FREQ", "M"),
+                ("REF_AREA", "DE"),
+                ("ADJUSTMENT", "N"),
+                ("MATURITY_ORIG", "A"),
+                ("COUNTERPART_AREA", "U6"),
+                ("UNIT_MULT", "6"),
+            )
+        ]
+    )
+    client = Mock(spec=FmrClient)
+    client.get_structure_map.side_effect = NotFound("Not found", "Missing map")
+    client.submit.return_value = SubmissionResult(
+        success=True, dry_run=True, status_code=200, message=""
+    )
+    args = (
+        client,
+        agency,
+        "SM_BANK_REPORT_TO_BSI_COLLECTION",
+        "1.0",
+        "Bank report to BSI collection mapping",
+        None,
+        f"DataStructure={agency}:DSD_BANK_REPORT(1.0)",
+        f"DataStructure={agency}:DSD_BSI_COLLECTION_DEMO(1.0)",
+    )
+
+    # The original component rule fails before either referenced map is submitted.
+    original_rules = [dict(rule) for rule in rules]
+    original_rules[2]["type"] = "component"
+    with pytest.raises(ValueError, match="OBS_VALUE.*requires 'representation_map'"):
+        structure_maps.create_structure_map(*args, original_rules, dry_run=True)
+    client.submit.assert_not_called()
+
+    result = structure_maps.create_structure_map(*args, rules, dry_run=True)
+    assert result["success"]
+    submitted = client.submit.call_args.args[0]
+    assert len(submitted.maps) == 11
+    assert isinstance(submitted.maps[2], ImplicitComponentMap)
+    for rule, map_id in zip(
+        submitted.maps[3:5],
+        ("RM_METRIC_TO_BSI_ATTRIBUTES", "RM_BANK_SEGMENT_TO_SECTOR"),
+    ):
+        assert isinstance(rule, MultiComponentMap)
+        assert rule.values == f"{prefix}{agency}:{map_id}(1.0)"
+    client.submit.assert_called_once_with(submitted, dry_run=True)
 
 
 def test_update_multi_component_rule_matches_tuple_target():

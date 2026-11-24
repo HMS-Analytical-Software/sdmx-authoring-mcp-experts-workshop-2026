@@ -149,7 +149,7 @@ def list_representation_maps(client: FmrClient, agency: str) -> list[dict]:
 
 
 def get_representation_map(
-    client: FmrClient, agency: str, representation_map_id: str, version: str = "+"
+    client: FmrClient, agency: str, representation_map_id: str, version: str = "~"
 ) -> dict:
     """Return one single-source/-target representation map."""
     try:
@@ -291,7 +291,7 @@ def list_multi_representation_maps(client: FmrClient, agency: str) -> list[dict]
 
 
 def get_multi_representation_map(
-    client: FmrClient, agency: str, representation_map_id: str, version: str = "+"
+    client: FmrClient, agency: str, representation_map_id: str, version: str = "~"
 ) -> dict:
     """Return one multi-source/-target representation map."""
     try:

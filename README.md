@@ -81,7 +81,11 @@ argument. Fields marked optional may be omitted.
   - `implicit`: `{"type": "implicit", "source": "OLD_ID", "target": "NEW_ID"}`
   - `date_pattern`: `{"type": "date_pattern", "source": "TIME_PERIOD", "target": "TIME_PERIOD", "pattern": "MMM yy", "frequency": "M", "id": "DATE_RULE", "locale": "en", "pattern_type": "fixed", "resolve_period": "startOfPeriod"}`. `id`, `locale`, `pattern_type`, and `resolve_period` are optional.
   Rules must have unique targets. `representation_map` accepts a URN or
-  coordinates.
+  coordinates and is required for both `component` and `multi_component`.
+  For a direct copy without value conversion, use `implicit`, including for
+  measures: `{"type": "implicit", "source": "OBS_VALUE", "target": "OBS_VALUE"}`.
+  A `component` rule without `representation_map` is not a direct copy and
+  is rejected locally before submission to FMR.
 
 ## Authoring behavior
 
@@ -120,13 +124,16 @@ Run the full suite with:
 uv run pytest
 ```
 
-The tests call tool implementation functions directly rather than going
-through the MCP transport. Integration tests use a live FMR and skip when it
+Most tests call tool implementation functions directly. Regression tests also
+exercise MCP tool discovery and dispatch through an in-memory client/server
+connection. Integration tests use a live FMR and skip when it
 is unreachable. Tests create UUID-scoped artefacts but the FMR currently has
 no cleanup in this suite; repeated runs therefore leave test artefacts in the
 registry. The installed `pysdmx` SDMX-ML writer currently omits `ValueMap`
 validity-date attributes, so those dates are not preserved by an FMR round trip.
 
 List tools return every version (including older and draft versions), using
-the FMR structure endpoint's `all/all` selectors. Get tools default to `+`
-where applicable, which asks pysdmx/FMR to resolve the latest version.
+the FMR structure endpoint's `all/all` selectors. Get tools default to `~`
+where applicable, which asks pysdmx/FMR to resolve the latest version. Supply
+an explicit version such as `1.0` to retrieve that version instead; `+` is
+not a latest-version selector supported by this FMR endpoint.

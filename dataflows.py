@@ -39,7 +39,7 @@ def list_dataflows(client: FmrClient, agency: str) -> list[dict]:
 
 
 def get_dataflow_structure(
-    client: FmrClient, agency: str, dataflow_id: str, version: str = "+"
+    client: FmrClient, agency: str, dataflow_id: str, version: str = "~"
 ) -> dict:
     """Return a dataflow and its resolved components."""
     try:

@@ -92,14 +92,20 @@ def update_agency(
 
 @mcp.tool()
 def list_codelists(agency: str) -> list[dict]:
-    """List all codelists maintained by ``agency``."""
+    """List codelist summaries for every version maintained by ``agency``.
+
+    Use ``get_codelist`` to retrieve the codes and their names/descriptions.
+    """
     return codelists.list_codelists(_client(), agency)
 
 
 @mcp.tool()
-def get_codelist(agency: str, codelist_id: str, version: str = "+") -> dict:
-    """Return a single codelist (default ``version='+'`` resolves to the
-    latest version).
+def get_codelist(agency: str, codelist_id: str, version: str = "~") -> dict:
+    """Retrieve a codelist including all codes, names, and descriptions.
+
+    Supply its agency and codelist_id (from ``list_codelists`` or a data
+    structure's codelist reference). Omit version or use ``'~'`` for the latest
+    version, or supply an explicit version such as ``'1.0'``.
     """
     return codelists.get_codelist(_client(), agency, codelist_id, version)
 
@@ -146,8 +152,8 @@ def list_concept_schemes(agency: str) -> list[dict]:
 
 
 @mcp.tool()
-def get_concept_scheme(agency: str, concept_scheme_id: str, version: str = "+") -> dict:
-    """Return a concept scheme."""
+def get_concept_scheme(agency: str, concept_scheme_id: str, version: str = "~") -> dict:
+    """Return a concept scheme. Omit version or use ``'~'`` for the latest."""
     return concept_schemes.get_concept_scheme(
         _client(), agency, concept_scheme_id, version
     )
@@ -212,8 +218,11 @@ def list_data_structures(agency: str) -> list[dict]:
 
 
 @mcp.tool()
-def get_data_structure(agency: str, data_structure_id: str, version: str = "+") -> dict:
-    """Return a data structure definition."""
+def get_data_structure(agency: str, data_structure_id: str, version: str = "~") -> dict:
+    """Return a data structure definition.
+
+    Omit version or use ``'~'`` for the latest version.
+    """
     return data_structures.get_data_structure(
         _client(), agency, data_structure_id, version
     )
@@ -288,8 +297,11 @@ def list_dataflows(agency: str) -> list[dict]:
 
 
 @mcp.tool()
-def get_dataflow_structure(agency: str, dataflow_id: str, version: str = "+") -> dict:
-    """Return a dataflow and its resolved component definitions."""
+def get_dataflow_structure(agency: str, dataflow_id: str, version: str = "~") -> dict:
+    """Return a dataflow and its resolved component definitions.
+
+    Omit version or use ``'~'`` for the latest version.
+    """
     return dataflows.get_dataflow_structure(_client(), agency, dataflow_id, version)
 
 
@@ -324,9 +336,12 @@ def list_representation_maps(agency: str) -> list[dict]:
 
 @mcp.tool()
 def get_representation_map(
-    agency: str, representation_map_id: str, version: str = "+"
+    agency: str, representation_map_id: str, version: str = "~"
 ) -> dict:
-    """Return a single-source representation map."""
+    """Return a single-source representation map.
+
+    Omit version or use ``'~'`` for the latest version.
+    """
     return representation_maps.get_representation_map(
         _client(), agency, representation_map_id, version
     )
@@ -400,9 +415,12 @@ def list_multi_representation_maps(agency: str) -> list[dict]:
 
 @mcp.tool()
 def get_multi_representation_map(
-    agency: str, representation_map_id: str, version: str = "+"
+    agency: str, representation_map_id: str, version: str = "~"
 ) -> dict:
-    """Return a multi-source representation map."""
+    """Return a multi-source representation map.
+
+    Omit version or use ``'~'`` for the latest version.
+    """
     return representation_maps.get_multi_representation_map(
         _client(), agency, representation_map_id, version
     )
@@ -475,8 +493,8 @@ def list_structure_maps(agency: str) -> list[dict]:
 
 
 @mcp.tool()
-def get_structure_map(agency: str, structure_map_id: str, version: str = "+") -> dict:
-    """Return a structure map."""
+def get_structure_map(agency: str, structure_map_id: str, version: str = "~") -> dict:
+    """Return a structure map. Omit version or use ``'~'`` for the latest."""
     return structure_maps.get_structure_map(
         _client(), agency, structure_map_id, version
     )
@@ -502,6 +520,10 @@ def create_structure_map(
     located_in; ``implicit`` uses source/target; ``date_pattern`` uses
     source/target/pattern/frequency and optional id/locale/pattern_type/
     resolve_period. Targets must be unique.
+
+    Use ``implicit`` for direct copies, including measures such as OBS_VALUE.
+    Both ``component`` and ``multi_component`` require ``representation_map``
+    as a URN or coordinates (agency, id, version); it cannot be omitted or null.
     """
     return structure_maps.create_structure_map(
         _client(),

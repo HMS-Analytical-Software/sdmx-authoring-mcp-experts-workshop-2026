@@ -34,7 +34,7 @@ def list_codelists(client: FmrClient, agency: str) -> list[dict]:
 
 
 def get_codelist(
-    client: FmrClient, agency: str, codelist_id: str, version: str = "+"
+    client: FmrClient, agency: str, codelist_id: str, version: str = "~"
 ) -> dict:
     """Return a single codelist. Raises ``ValueError`` if it does not exist."""
     try:

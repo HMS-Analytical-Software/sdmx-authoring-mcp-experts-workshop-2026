@@ -1,9 +1,8 @@
-"""Pytest fixtures for sdmx-audit-mcp tests.
+"""Pytest fixtures for sdmx-authoring-mcp tests.
 
 Tests drive the tool-implementation functions (agencies.py/codelists.py)
-directly against a live FMR instance rather than the MCP transport - the
-FastMCP tool-dispatch wrapper in server.py is trivial and adds no behaviour
-worth re-testing through the protocol layer.
+directly against a live FMR instance. Separate protocol regression tests
+also cover FastMCP tool discovery and dispatch using an in-memory transport.
 
 Tests are skipped if FMR is not reachable (e.g. the labspace stack is not
 running), matching the pattern used by labspace/tests/integration.

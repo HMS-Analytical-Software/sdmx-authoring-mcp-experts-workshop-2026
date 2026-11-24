@@ -267,7 +267,7 @@ def list_data_structures(client: FmrClient, agency: str) -> list[dict]:
 
 
 def get_data_structure(
-    client: FmrClient, agency: str, data_structure_id: str, version: str = "+"
+    client: FmrClient, agency: str, data_structure_id: str, version: str = "~"
 ) -> dict:
     """Return a single data structure. Raises ``ValueError`` if it does not exist."""
     try:

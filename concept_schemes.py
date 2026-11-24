@@ -108,7 +108,7 @@ def list_concept_schemes(client: FmrClient, agency: str) -> list[dict]:
 
 
 def get_concept_scheme(
-    client: FmrClient, agency: str, concept_scheme_id: str, version: str = "+"
+    client: FmrClient, agency: str, concept_scheme_id: str, version: str = "~"
 ) -> dict:
     """Return a single concept scheme. Raises ``ValueError`` if it does not exist."""
     try:
