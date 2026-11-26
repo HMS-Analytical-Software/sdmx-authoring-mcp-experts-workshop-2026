@@ -158,3 +158,11 @@ uv run pytest -q -m "not fmr_integration"
 
 Run `./sandbox/run.sh test -q` as well for registry, serialization, or authoring
 behavior changes. See [`AGENTS.md`](AGENTS.md) for the complete agent workflow.
+
+## License
+
+This repository is distributed under the [Workshop License](LICENSE.md). It
+allows workshop participants to download, copy, execute, and modify the
+software for personal learning, experimentation, and workshop-related purposes.
+Commercial use, production use, redistribution, and incorporation into other
+projects require prior written permission.
