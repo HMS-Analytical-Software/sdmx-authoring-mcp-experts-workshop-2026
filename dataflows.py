@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import urn
 from fmr_client import FmrClient
+from json_types import ArtefactReference, SubmissionResultValues
 from pysdmx.errors import NotFound
 from pysdmx.model import Component, Dataflow
 
@@ -11,11 +12,10 @@ _ROLE_NAMES = {"D": "dimension", "A": "attribute", "M": "measure"}
 
 
 def _dataflow_to_dict(dataflow: Dataflow) -> dict:
+    agency = dataflow.agency
     return {
         "id": dataflow.id,
-        "agency": (
-            dataflow.agency.id if hasattr(dataflow.agency, "id") else dataflow.agency
-        ),
+        "agency": getattr(agency, "id", agency),
         "version": dataflow.version,
         "name": dataflow.name,
         "description": dataflow.description,
@@ -66,9 +66,9 @@ def create_dataflow(
     version: str,
     name: str,
     description: str | None,
-    data_structure: dict | str,
+    data_structure: ArtefactReference,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a dataflow referencing an existing data structure."""
     try:
         existing = client.get_dataflows(agency, dataflow_id, version)

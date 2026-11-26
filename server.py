@@ -23,6 +23,19 @@ import representation_maps
 import structure_maps
 from config import get_settings
 from fmr_client import FmrClient
+from json_types import (
+    ArtefactReference,
+    ConceptUpdateValues,
+    ComponentUpdate,
+    ComponentValues,
+    ConceptValues,
+    GroupValues,
+    MultiValueMapValues,
+    StructureMapRuleValues,
+    StructureReference,
+    SubmissionResultValues,
+    ValueMapValues,
+)
 from mcp.server.fastmcp import FastMCP
 
 settings = get_settings()
@@ -66,7 +79,7 @@ def create_agency(
     description: str | None = None,
     contacts: list[dict] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a new agency under ``parent_agency``. Fails if it already exists."""
     return agencies.create_agency(
         _client(), parent_agency, agency_id, name, description, contacts, dry_run
@@ -81,7 +94,7 @@ def update_agency(
     description: str | None = None,
     contacts: list[dict] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Update an existing agency under ``parent_agency``. Fails if it does not
     exist. Fields left unset keep their current value.
     """
@@ -119,7 +132,7 @@ def create_codelist(
     description: str | None = None,
     codes: list[dict] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a new codelist. Fails if this id+version already exists."""
     return codelists.create_codelist(
         _client(), agency, codelist_id, version, name, description, codes, dry_run
@@ -134,7 +147,7 @@ def update_codelist(
     add_codes: list[dict] | None = None,
     modify_codes: list[dict] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Add and/or modify codes in an existing codelist, in place (same
     id+version, no automatic version bump). Fails if the codelist does not
     exist, if an ``add_codes`` id already exists, or if a ``modify_codes`` id
@@ -166,9 +179,9 @@ def create_concept_scheme(
     version: str,
     name: str,
     description: str | None = None,
-    concepts: list[dict] | None = None,
+    concepts: list[ConceptValues] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a concept scheme with its concepts.
 
     Each concept has ``id`` and ``name``, with optional ``description``,
@@ -191,10 +204,10 @@ def update_concept_scheme(
     agency: str,
     concept_scheme_id: str,
     version: str,
-    add_concepts: list[dict] | None = None,
-    modify_concepts: list[dict] | None = None,
+    add_concepts: list[ConceptValues] | None = None,
+    modify_concepts: list[ConceptUpdateValues] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Add or partially modify concepts in an existing concept scheme.
 
     Entries use ``id`` and optional ``name``, ``description``, ``data_type``,
@@ -235,10 +248,10 @@ def create_data_structure(
     version: str,
     name: str,
     description: str | None,
-    components: list[dict],
-    groups: list[dict] | None = None,
+    components: list[ComponentValues],
+    groups: list[GroupValues] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a data structure definition with components and optional groups.
 
     Components require ``id``, ``role``, ``required``, ``concept_id``, and
@@ -264,12 +277,12 @@ def update_data_structure(
     agency: str,
     data_structure_id: str,
     version: str,
-    add_components: list[dict] | None = None,
-    modify_components: list[dict] | None = None,
+    add_components: list[ComponentValues] | None = None,
+    modify_components: list[ComponentUpdate] | None = None,
     remove_component_ids: list[str] | None = None,
-    groups: list[dict] | None = None,
+    groups: list[GroupValues] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Add, partially modify, or remove components in a data structure.
 
     Add and modify entries use the component shape of ``create_data_structure``;
@@ -312,9 +325,9 @@ def create_dataflow(
     version: str,
     name: str,
     description: str | None,
-    data_structure: dict | str,
+    data_structure: ArtefactReference,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a dataflow referencing a data structure definition."""
     return dataflows.create_dataflow(
         _client(),
@@ -354,11 +367,11 @@ def create_representation_map(
     version: str,
     name: str,
     description: str | None,
-    source: dict | str,
-    target: dict | str,
-    value_maps: list[dict],
+    source: ArtefactReference,
+    target: ArtefactReference,
+    value_maps: list[ValueMapValues],
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a representation map between two codelists or enumerations.
 
     Each ``value_maps`` entry has ``source`` and ``target``, plus optional
@@ -384,11 +397,11 @@ def update_representation_map(
     agency: str,
     representation_map_id: str,
     version: str,
-    add_value_maps: list[dict] | None = None,
-    modify_value_maps: list[dict] | None = None,
+    add_value_maps: list[ValueMapValues] | None = None,
+    modify_value_maps: list[ValueMapValues] | None = None,
     remove_value_maps: list[str] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Add, modify, or remove entries in a representation map.
 
     ``add_value_maps`` and ``modify_value_maps`` use ``{source, target,
@@ -433,11 +446,11 @@ def create_multi_representation_map(
     version: str,
     name: str,
     description: str | None,
-    sources: list[dict | str],
-    targets: list[dict | str],
-    value_maps: list[dict],
+    sources: list[ArtefactReference],
+    targets: list[ArtefactReference],
+    value_maps: list[MultiValueMapValues],
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a representation map with multiple source and target values.
 
     Each ``value_maps`` entry has source and target string lists, with optional
@@ -463,11 +476,11 @@ def update_multi_representation_map(
     agency: str,
     representation_map_id: str,
     version: str,
-    add_value_maps: list[dict] | None = None,
-    modify_value_maps: list[dict] | None = None,
+    add_value_maps: list[MultiValueMapValues] | None = None,
+    modify_value_maps: list[MultiValueMapValues] | None = None,
     remove_value_maps: list[list[str]] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Add, modify, or remove multi-value entries in a representation map.
 
     Add and modify entries use ``{source: [...], target: [...], valid_from?,
@@ -507,11 +520,11 @@ def create_structure_map(
     version: str,
     name: str,
     description: str | None,
-    source_structure: dict | str,
-    target_structure: dict | str,
-    maps: list[dict],
+    source_structure: StructureReference,
+    target_structure: StructureReference,
+    maps: list[StructureMapRuleValues],
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a structure map linking source and target structures.
 
     Each ``maps`` rule has a ``type``: ``component`` uses source, target, and
@@ -544,11 +557,11 @@ def update_structure_map(
     agency: str,
     structure_map_id: str,
     version: str,
-    add_maps: list[dict] | None = None,
-    modify_maps: list[dict] | None = None,
+    add_maps: list[StructureMapRuleValues] | None = None,
+    modify_maps: list[StructureMapRuleValues] | None = None,
     remove_map_targets: list[str] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Add, modify, or remove rules in a structure map.
 
     ``add_maps`` and ``modify_maps`` use the rule shapes of

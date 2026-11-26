@@ -9,6 +9,7 @@ version bump).
 from __future__ import annotations
 
 from fmr_client import FmrClient
+from json_types import SubmissionResultValues
 from pysdmx.errors import NotFound
 from pysdmx.model import Code, Codelist
 
@@ -54,7 +55,7 @@ def create_codelist(
     description: str | None = None,
     codes: list[dict] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a new codelist.
 
     Raises ``ValueError`` if a codelist with this id+version already exists
@@ -92,7 +93,7 @@ def update_codelist(
     add_codes: list[dict] | None = None,
     modify_codes: list[dict] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Add and/or modify codes in an existing codelist, in place.
 
     ``add_codes`` entries must have ids not already present in the codelist.

@@ -3,11 +3,18 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import cast
 
 import urn
 from facet_utils import facets_from_dict, facets_to_dict
 from fmr_client import FmrClient
+from json_types import (
+    ComponentUpdate,
+    ComponentValues,
+    GroupValues,
+    SubmissionResultValues,
+)
 from pysdmx.errors import NotFound
 from pysdmx.model import (
     Component,
@@ -35,28 +42,31 @@ _CONCEPT_URN = re.compile(
 
 def _scheme_coordinates(reference: object) -> dict[str, str]:
     if isinstance(reference, dict):
-        try:
-            coordinates = {
-                "agency": reference["agency"],
-                "id": reference["id"],
-                "version": reference["version"],
-            }
-        except KeyError as exc:
+        agency = reference.get("agency")
+        id_ = reference.get("id")
+        version = reference.get("version")
+        if not all(
+            isinstance(value, str) and value for value in (agency, id_, version)
+        ):
             raise ValueError(
-                "A concept scheme reference requires agency, id, and version."
-            ) from exc
+                "A concept scheme reference requires non-empty agency, id, and version."
+            )
+        coordinates = {
+            "agency": cast(str, agency),
+            "id": cast(str, id_),
+            "version": cast(str, version),
+        }
     elif isinstance(reference, str):
         match = _CONCEPT_SCHEME_URN.fullmatch(reference)
         if match is None:
             raise ValueError("A concept scheme reference must be coordinates or a URN.")
-        coordinates = dict(zip(("agency", "id", "version"), match.groups()))
+        coordinates = cast(
+            dict[str, str],
+            dict(zip(("agency", "id", "version"), match.groups())),
+        )
     else:
         raise ValueError("A concept scheme reference must be coordinates or a URN.")
 
-    if not all(isinstance(value, str) and value for value in coordinates.values()):
-        raise ValueError(
-            "Concept scheme agency, id, and version must be non-empty strings."
-        )
     return coordinates
 
 
@@ -80,7 +90,9 @@ def _codelist_urn(reference: str | dict | None) -> str | None:
         ) from exc
 
 
-def _dict_to_component(values: dict, existing: Component | None = None) -> Component:
+def _dict_to_component(
+    values: Mapping[str, object], existing: Component | None = None
+) -> Component:
     """Build a component after validating its role and attachment level."""
     if not isinstance(values, dict):
         raise ValueError("Each component must be a dictionary.")
@@ -145,7 +157,7 @@ def _dict_to_component(values: dict, existing: Component | None = None) -> Compo
     else:
         local_facets = existing.local_facets if existing else None
     if "codelist" in values:
-        codelist_ref = _codelist_urn(values["codelist"])
+        codelist_ref = _codelist_urn(cast(str | dict | None, values["codelist"]))
     else:
         codelist_ref = existing.local_enum_ref if existing else None
 
@@ -159,11 +171,12 @@ def _dict_to_component(values: dict, existing: Component | None = None) -> Compo
         local_enum_ref=(
             urn.expand_urn(codelist_ref, "Codelist") if codelist_ref else None
         ),
-        name=values.get("name", existing.name if existing else None),
-        description=values.get(
-            "description", existing.description if existing else None
+        name=cast(str | None, values.get("name", existing.name if existing else None)),
+        description=cast(
+            str | None,
+            values.get("description", existing.description if existing else None),
         ),
-        attachment_level=attachment_level,
+        attachment_level=cast(str | None, attachment_level),
     )
 
 
@@ -210,7 +223,7 @@ def _component_to_dict(component: Component) -> dict:
 
 
 def _groups_from_dict(
-    groups: list[dict] | None, components: dict[str, Component]
+    groups: list[GroupValues] | None, components: dict[str, Component]
 ) -> list[Group]:
     if groups is not None and not isinstance(groups, (list, tuple)):
         raise ValueError("Groups must be a list of dictionaries.")
@@ -286,10 +299,10 @@ def create_data_structure(
     version: str,
     name: str,
     description: str | None,
-    components: list[dict],
-    groups: list[dict] | None = None,
+    components: list[ComponentValues],
+    groups: list[GroupValues] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a new data structure definition."""
     try:
         client.get_data_structure(agency, data_structure_id, version)
@@ -335,12 +348,12 @@ def update_data_structure(
     agency: str,
     data_structure_id: str,
     version: str,
-    add_components: list[dict] | None = None,
-    modify_components: list[dict] | None = None,
+    add_components: list[ComponentValues] | None = None,
+    modify_components: list[ComponentUpdate] | None = None,
     remove_component_ids: list[str] | None = None,
-    groups: list[dict] | None = None,
+    groups: list[GroupValues] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Add, replace, and remove components in an existing data structure."""
     try:
         current = client.get_data_structure(agency, data_structure_id, version)

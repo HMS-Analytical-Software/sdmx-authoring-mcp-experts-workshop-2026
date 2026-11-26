@@ -13,6 +13,7 @@ from typing import Any
 
 import httpx
 from config import Settings, get_settings
+from json_types import SubmissionResultValues
 from pysdmx.api.fmr import RegistryClient
 from pysdmx.errors import NotFound
 from pysdmx.io import read_sdmx, write_sdmx
@@ -46,7 +47,7 @@ class SubmissionResult:
     message: str
     dry_run: bool
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self) -> SubmissionResultValues:
         """Return the stable result shape exposed by mutation tools."""
         return {
             "success": self.success,

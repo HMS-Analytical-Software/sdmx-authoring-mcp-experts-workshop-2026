@@ -22,6 +22,7 @@ fully-qualified one for ``agency_id``.
 from __future__ import annotations
 
 from fmr_client import FmrClient
+from json_types import SubmissionResultValues
 from pysdmx.model.__base import Agency, Contact
 from pysdmx.model.organisation import AgencyScheme
 
@@ -78,7 +79,7 @@ def create_agency(
     description: str | None = None,
     contacts: list[dict] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a new agency under ``parent_agency``.
 
     Raises ``ValueError`` if an agency with ``agency_id`` already exists under
@@ -119,7 +120,7 @@ def update_agency(
     description: str | None = None,
     contacts: list[dict] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Update an existing agency under ``parent_agency``.
 
     Raises ``ValueError`` if no agency with ``agency_id`` exists under

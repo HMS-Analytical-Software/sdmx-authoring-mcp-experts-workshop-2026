@@ -22,6 +22,7 @@ Run fast gates after every change:
 
 ```bash
 uv sync --locked --group dev
+uv run basedpyright
 uv run ruff check .
 uv run ruff format --check .
 uv run pytest -q -m "not fmr_integration"
@@ -32,6 +33,11 @@ Run the complete FMR-backed evaluation when behavior, serialization, or registry
 ```bash
 ./sandbox/run.sh test -q
 ```
+
+Basedpyright is the production-module baseline. It intentionally excludes tests
+initially and suppresses unknown values attributable to dynamic MCP JSON and
+untyped `pysdmx` members; incompatible arguments, invalid casts, attribute
+errors, unreachable code, and invalid returns remain enabled.
 
 `./sandbox/run.sh test` is authoritative because it sets `FMR_REQUIRED=1`, resets disposable FMR state, and reports failure if infrastructure cannot start. Never describe skipped FMR tests as passing.
 

@@ -2,8 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
+from typing import Literal, cast
+
 import urn
 from fmr_client import FmrClient
+from json_types import (
+    StructureReference,
+    StructureMapRuleValues,
+    SubmissionResultValues,
+)
 from pysdmx.errors import NotFound
 from pysdmx.model import (
     ComponentMap,
@@ -15,7 +23,7 @@ from pysdmx.model import (
 )
 
 
-def _resolve_structure_ref(value: dict | str) -> str:
+def _resolve_structure_ref(value: StructureReference) -> str:
     if isinstance(value, str) and value:
         return urn.expand_urn(value)
     if not isinstance(value, dict):
@@ -93,7 +101,7 @@ def _rule_representation_map_ref(values: dict) -> str:
         raise ValueError(f"Invalid 'representation_map' in {context}: {exc}") from exc
 
 
-def _dict_to_map_rule(values: dict):
+def _dict_to_map_rule(values: Mapping[str, object]):
     if not isinstance(values, dict):
         raise ValueError("Each structure map rule must be a dictionary.")
     rule_type = values.get("type")
@@ -133,7 +141,7 @@ def _dict_to_map_rule(values: dict):
         return FixedValueMap(
             target=target,
             value=values["value"],
-            located_in=located_in,
+            located_in=cast(Literal["source", "target"], located_in),
         )
     if rule_type == "implicit":
         return ImplicitComponentMap(
@@ -166,10 +174,13 @@ def _dict_to_map_rule(values: dict):
             target=_required_string(values, "target"),
             pattern=_required_string(values, "pattern"),
             frequency=_required_string(values, "frequency"),
-            id=values.get("id"),
-            locale=values.get("locale", "en"),
-            pattern_type=pattern_type,
-            resolve_period=resolve_period,
+            id=cast(str | None, values.get("id")),
+            locale=cast(str, values.get("locale", "en")),
+            pattern_type=cast(Literal["fixed", "variable"], pattern_type),
+            resolve_period=cast(
+                Literal["startOfPeriod", "endOfPeriod", "midPeriod"] | None,
+                resolve_period,
+            ),
         )
     raise ValueError(f"Unknown map rule type: {rule_type!r}")
 
@@ -239,13 +250,10 @@ def _ordered_map_rules(rules: list) -> list:
 
 
 def _structure_map_to_dict(structure_map: StructureMap) -> dict:
+    agency = structure_map.agency
     return {
         "id": structure_map.id,
-        "agency": (
-            structure_map.agency.id
-            if hasattr(structure_map.agency, "id")
-            else structure_map.agency
-        ),
+        "agency": getattr(agency, "id", agency),
         "version": structure_map.version,
         "name": structure_map.name,
         "description": structure_map.description,
@@ -255,13 +263,13 @@ def _structure_map_to_dict(structure_map: StructureMap) -> dict:
     }
 
 
-def _target_key(target: str | list[str] | tuple[str, ...]) -> str:
-    if isinstance(target, (list, tuple)):
-        return str(list(target))
-    return target
+def _target_key(target: str | Sequence[str]) -> str:
+    if isinstance(target, str):
+        return target
+    return str(list(target))
 
 
-def _map_target_key(values: dict) -> str:
+def _map_target_key(values: Mapping[str, object]) -> str:
     if not isinstance(values, dict):
         raise ValueError("Each structure map rule must be a dictionary.")
     rule_type = values.get("type")
@@ -315,11 +323,11 @@ def create_structure_map(
     version: str,
     name: str,
     description: str | None,
-    source_structure: dict | str,
-    target_structure: dict | str,
-    maps: list[dict],
+    source_structure: StructureReference,
+    target_structure: StructureReference,
+    maps: list[StructureMapRuleValues],
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a structure map linking source and target structures."""
     try:
         client.get_structure_map(agency, structure_map_id, version)
@@ -354,11 +362,11 @@ def update_structure_map(
     agency: str,
     structure_map_id: str,
     version: str,
-    add_maps: list[dict] | None = None,
-    modify_maps: list[dict] | None = None,
+    add_maps: list[StructureMapRuleValues] | None = None,
+    modify_maps: list[StructureMapRuleValues] | None = None,
     remove_map_targets: list[str] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Add, replace, and remove structure map rules by target."""
     try:
         current = client.get_structure_map(agency, structure_map_id, version)

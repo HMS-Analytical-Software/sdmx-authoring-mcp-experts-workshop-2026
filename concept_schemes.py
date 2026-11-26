@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import cast
+
 import urn
 from facet_utils import facets_from_dict, facets_to_dict
 from fmr_client import FmrClient
+from json_types import ConceptUpdateValues, ConceptValues, SubmissionResultValues
 from pysdmx.errors import NotFound
 from pysdmx.model import Concept, ConceptScheme, DataType
 
@@ -31,7 +35,9 @@ def _concept_scheme_to_dict(scheme: ConceptScheme) -> dict:
     }
 
 
-def _concept_from_dict(values: dict, existing: Concept | None = None) -> Concept:
+def _concept_from_dict(
+    values: Mapping[str, object], existing: Concept | None = None
+) -> Concept:
     """Build a concept, retaining fields omitted by a partial update."""
     if not isinstance(values, dict):
         raise ValueError("Each concept must be a dictionary.")
@@ -85,12 +91,13 @@ def _concept_from_dict(values: dict, existing: Concept | None = None) -> Concept
         enum_ref = urn.expand_urn(enum_ref, "Codelist")
 
     return Concept(
-        id=concept_id,
+        id=cast(str, concept_id),
         uri=existing.uri if existing else None,
         urn=existing.urn if existing else None,
-        name=name,
-        description=values.get(
-            "description", existing.description if existing else None
+        name=cast(str | None, name),
+        description=cast(
+            str | None,
+            values.get("description", existing.description if existing else None),
         ),
         dtype=data_type,
         facets=facets,
@@ -127,9 +134,9 @@ def create_concept_scheme(
     version: str,
     name: str,
     description: str | None = None,
-    concepts: list[dict] | None = None,
+    concepts: list[ConceptValues] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a new concept scheme."""
     try:
         client.get_concept_scheme(agency, concept_scheme_id, version)
@@ -168,10 +175,10 @@ def update_concept_scheme(
     agency: str,
     concept_scheme_id: str,
     version: str,
-    add_concepts: list[dict] | None = None,
-    modify_concepts: list[dict] | None = None,
+    add_concepts: list[ConceptValues] | None = None,
+    modify_concepts: list[ConceptUpdateValues] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Add and/or modify concepts in an existing concept scheme, in place."""
     try:
         current = client.get_concept_scheme(agency, concept_scheme_id, version)

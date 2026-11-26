@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import cast
 
 import urn
 from fmr_client import FmrClient
+from json_types import (
+    ArtefactReference,
+    MultiValueMapInput,
+    SubmissionResultValues,
+    ValueMapInput,
+)
 from pysdmx.errors import NotFound
 from pysdmx.model import (
     MultiRepresentationMap,
@@ -16,7 +23,7 @@ from pysdmx.model import (
 )
 
 
-def _resolve_ref(value: dict | str, sdmx_class: str = "Codelist") -> str:
+def _resolve_ref(value: ArtefactReference, sdmx_class: str = "Codelist") -> str:
     if isinstance(value, str) and value:
         if value.startswith(f"{sdmx_class}="):
             return urn.expand_urn(value, sdmx_class)
@@ -40,7 +47,7 @@ def _parse_datetime(value: str | datetime | None) -> datetime | None:
     return datetime.fromisoformat(value)
 
 
-def _value_map_from_dict(values: dict) -> ValueMap:
+def _value_map_from_dict(values: Mapping[str, object]) -> ValueMap:
     if not isinstance(values, dict):
         raise ValueError("Each value map must be a dictionary.")
     source = values.get("source")
@@ -52,12 +59,14 @@ def _value_map_from_dict(values: dict) -> ValueMap:
     return ValueMap(
         source=source,
         target=target,
-        valid_from=_parse_datetime(values.get("valid_from")),
-        valid_to=_parse_datetime(values.get("valid_to")),
+        valid_from=_parse_datetime(
+            cast(str | datetime | None, values.get("valid_from"))
+        ),
+        valid_to=_parse_datetime(cast(str | datetime | None, values.get("valid_to"))),
     )
 
 
-def _multi_value_map_from_dict(values: dict) -> MultiValueMap:
+def _multi_value_map_from_dict(values: Mapping[str, object]) -> MultiValueMap:
     if not isinstance(values, dict):
         raise ValueError("Each multi-value map must be a dictionary.")
     source = values.get("source")
@@ -77,8 +86,10 @@ def _multi_value_map_from_dict(values: dict) -> MultiValueMap:
     return MultiValueMap(
         source=source,
         target=target,
-        valid_from=_parse_datetime(values.get("valid_from")),
-        valid_to=_parse_datetime(values.get("valid_to")),
+        valid_from=_parse_datetime(
+            cast(str | datetime | None, values.get("valid_from"))
+        ),
+        valid_to=_parse_datetime(cast(str | datetime | None, values.get("valid_to"))),
     )
 
 
@@ -168,11 +179,11 @@ def create_representation_map(
     version: str,
     name: str,
     description: str | None,
-    source: dict | str,
-    target: dict | str,
-    value_maps: list[dict],
+    source: ArtefactReference,
+    target: ArtefactReference,
+    value_maps: Sequence[ValueMapInput],
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a single-source/-target representation map."""
     try:
         client.get_representation_map(agency, representation_map_id, version)
@@ -202,11 +213,11 @@ def update_representation_map(
     agency: str,
     representation_map_id: str,
     version: str,
-    add_value_maps: list[dict] | None = None,
-    modify_value_maps: list[dict] | None = None,
+    add_value_maps: Sequence[ValueMapInput] | None = None,
+    modify_value_maps: Sequence[ValueMapInput] | None = None,
     remove_value_maps: list[str] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Add, replace, and remove value maps by their source value."""
     try:
         current = client.get_representation_map(agency, representation_map_id, version)
@@ -313,11 +324,11 @@ def create_multi_representation_map(
     version: str,
     name: str,
     description: str | None,
-    sources: list[dict | str],
-    targets: list[dict | str],
-    value_maps: list[dict],
+    sources: list[ArtefactReference],
+    targets: list[ArtefactReference],
+    value_maps: Sequence[MultiValueMapInput],
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Create a multi-source/-target representation map."""
     try:
         client.get_multi_representation_map(agency, representation_map_id, version)
@@ -347,11 +358,11 @@ def update_multi_representation_map(
     agency: str,
     representation_map_id: str,
     version: str,
-    add_value_maps: list[dict] | None = None,
-    modify_value_maps: list[dict] | None = None,
+    add_value_maps: Sequence[MultiValueMapInput] | None = None,
+    modify_value_maps: Sequence[MultiValueMapInput] | None = None,
     remove_value_maps: list[list[str]] | None = None,
     dry_run: bool = False,
-) -> dict:
+) -> SubmissionResultValues:
     """Add, replace, and remove multi-value maps by their source tuple."""
     try:
         current = client.get_multi_representation_map(
