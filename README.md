@@ -1,5 +1,11 @@
 # sdmx-authoring-mcp
 
+> [!WARNING]
+> **Experimental software. Not for production use.** This repository is an
+> evaluation and development harness; APIs and behavior may change without a
+> compatibility or support commitment. The sandbox credentials are for
+> disposable local/CI use only and must not be reused in a deployed environment.
+
 A first-party Python MCP server for authoring SDMX artefacts in the lab's
 Fusion Metadata Registry (FMR). It exposes agency and codelist management, as
 well as the artefacts and rules needed to build dataflow mappings. FMR reads
@@ -26,6 +32,10 @@ plain sibling modules rather than an installed Python package.
 
 The MCP tools are registered in `server.py`; the artefact logic lives in
 separate modules, with FMR access centralized in `fmr_client.py`.
+
+For maintenance guidance, start with [`AGENTS.md`](AGENTS.md), the
+[architecture overview](docs/architecture/README.md), and its
+[decision records](docs/architecture/decisions/README.md).
 
 ## Mapping workflow
 
@@ -118,22 +128,33 @@ from the server process. The server uses the official
 
 ## Tests
 
-Run the full suite with:
+Run the full suite against the standalone, resettable FMR sandbox with:
+
+```bash
+./sandbox/run.sh test
+```
+
+The sandbox uses public container images, requires no sibling repository or private
+registry login, and treats an unavailable FMR as a failure. See
+[`sandbox/README.md`](sandbox/README.md) for `up`, `health`, `logs`, `reset`, and
+configuration options.
+
+For a fast local run without starting FMR, use:
 
 ```bash
 uv run pytest
 ```
 
-Most tests call tool implementation functions directly. Regression tests also
-exercise MCP tool discovery and dispatch through an in-memory client/server
-connection. Integration tests use a live FMR and skip when it
-is unreachable. Tests create UUID-scoped artefacts but the FMR currently has
-no cleanup in this suite; repeated runs therefore leave test artefacts in the
-registry. The installed `pysdmx` SDMX-ML writer currently omits `ValueMap`
-validity-date attributes, so those dates are not preserved by an FMR round trip.
+FMR-dependent tests skip when the service is unavailable in this optional local mode.
 
-List tools return every version (including older and draft versions), using
-the FMR structure endpoint's `all/all` selectors. Get tools default to `~`
-where applicable, which asks pysdmx/FMR to resolve the latest version. Supply
-an explicit version such as `1.0` to retrieve that version instead; `+` is
-not a latest-version selector supported by this FMR endpoint.
+Before submitting a change, run the same locked fast gates as CI:
+
+```bash
+uv sync --locked --group dev
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest -q -m "not fmr_integration"
+```
+
+Run `./sandbox/run.sh test -q` as well for registry, serialization, or authoring
+behavior changes. See [`AGENTS.md`](AGENTS.md) for the complete agent workflow.
