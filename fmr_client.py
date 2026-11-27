@@ -8,14 +8,14 @@ structure submission endpoint using HTTP Basic auth.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
 import httpx
-from config import Settings, get_settings
-from json_types import SubmissionResultValues
+import lxml.etree as etree
 from pysdmx.api.fmr import RegistryClient
-from pysdmx.errors import NotFound
+from pysdmx.errors import Invalid, NotFound
 from pysdmx.io import read_sdmx, write_sdmx
 from pysdmx.io.format import Format
 from pysdmx.model import (
@@ -28,6 +28,31 @@ from pysdmx.model import (
     RepresentationMap,
     StructureMap,
 )
+
+from config import Settings, get_settings
+from json_types import SubmissionResultValues
+
+
+def _normalise_numeric_parents(payload: str) -> str | None:
+    """Prefix numeric Parent values so legacy FMR XML passes strict validation."""
+    root = etree.fromstring(payload.encode())
+    changed = False
+    for element in root.iter():
+        if (
+            not isinstance(element.tag, str)
+            or element.tag.rsplit("}", 1)[-1] != "Parent"
+            or element.text is None
+        ):
+            continue
+        if not re.fullmatch(r"[0-9]+", element.text):
+            continue
+        element.text = f"P{element.text}"
+        changed = True
+    return (
+        etree.tostring(root, encoding="UTF-8", xml_declaration=True).decode()
+        if changed
+        else None
+    )
 
 
 @dataclass
@@ -105,7 +130,21 @@ class FmrClient:
         if response.status_code == 404:
             return []
         response.raise_for_status()
-        message = read_sdmx(response.text)
+        try:
+            message = read_sdmx(response.text)
+        except Invalid as exc:
+            error = str(exc)
+            if (
+                path != "codelist"
+                or "Element" not in error
+                or "Parent" not in error
+                or "[A-Za-z][A-Za-z0-9_" not in error
+            ):
+                raise
+            normalised = _normalise_numeric_parents(response.text)
+            if normalised is None:
+                raise
+            message = read_sdmx(normalised)
         return [s for s in (message.structures or []) if isinstance(s, artefact_type)]
 
     def get_concept_scheme(
