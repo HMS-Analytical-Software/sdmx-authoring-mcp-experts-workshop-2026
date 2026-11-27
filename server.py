@@ -14,6 +14,8 @@ fmr_client.py are plain sibling modules (no package install needed).
 
 from __future__ import annotations
 
+from mcp.server.fastmcp import FastMCP
+
 import agencies
 import codelists
 import concept_schemes
@@ -25,9 +27,9 @@ from config import get_settings
 from fmr_client import FmrClient
 from json_types import (
     ArtefactReference,
-    ConceptUpdateValues,
     ComponentUpdate,
     ComponentValues,
+    ConceptUpdateValues,
     ConceptValues,
     GroupValues,
     MultiValueMapValues,
@@ -36,7 +38,6 @@ from json_types import (
     SubmissionResultValues,
     ValueMapValues,
 )
-from mcp.server.fastmcp import FastMCP
 
 settings = get_settings()
 
@@ -105,11 +106,21 @@ def update_agency(
 
 @mcp.tool()
 def list_codelists(agency: str) -> list[dict]:
-    """List codelist summaries for every version maintained by ``agency``.
+    """List compact codelist summaries for every version maintained by ``agency``.
 
-    Use ``get_codelist`` to retrieve the codes and their names/descriptions.
+    Results include ``code_count`` but not code items. Use ``get_codelist`` to
+    retrieve the codes and their names/descriptions.
     """
     return codelists.list_codelists(_client(), agency)
+
+
+@mcp.tool()
+def list_all_codelists() -> list[dict]:
+    """List every codelist across all agencies.
+
+    Returns each codelist's id, agency, version, name, description, and code count.
+    """
+    return codelists.list_all_codelists(_client())
 
 
 @mcp.tool()

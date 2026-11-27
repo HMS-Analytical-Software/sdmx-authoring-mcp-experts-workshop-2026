@@ -19,7 +19,9 @@ plain sibling modules rather than an installed Python package.
 ## Capabilities
 
 - **Agencies:** list, create, and update agency schemes and agencies.
-- **Codelists:** list, get, create, and update codelists and codes.
+- **Codelists:** list per agency or across all agencies, get, create, and update
+  codelists and codes. List operations return id, agency, version, name,
+  description, and contained-code count without returning every code.
 - **Concept schemes:** list, get, create, and update concepts.
 - **Data structures:** list, get, create, and update dimensions, measures,
   attributes, and groups in a `DataStructureDefinition`.

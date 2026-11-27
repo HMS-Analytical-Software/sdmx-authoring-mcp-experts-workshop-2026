@@ -8,10 +8,11 @@ version bump).
 
 from __future__ import annotations
 
-from fmr_client import FmrClient
-from json_types import SubmissionResultValues
 from pysdmx.errors import NotFound
 from pysdmx.model import Code, Codelist
+
+from fmr_client import FmrClient
+from json_types import SubmissionResultValues
 
 
 def _code_to_dict(code: Code) -> dict:
@@ -30,8 +31,33 @@ def _codelist_to_dict(codelist: Codelist) -> dict:
 
 
 def list_codelists(client: FmrClient, agency: str) -> list[dict]:
-    """List all codelists maintained by ``agency``."""
-    return [_codelist_to_dict(cl) for cl in client.list_codelists(agency)]
+    """List compact summaries of all codelists maintained by ``agency``."""
+    return [
+        {
+            "id": codelist.id,
+            "agency": codelist.agency,
+            "version": codelist.version,
+            "name": codelist.name,
+            "description": codelist.description,
+            "code_count": len(codelist.codes),
+        }
+        for codelist in client.list_codelists(agency)
+    ]
+
+
+def list_all_codelists(client: FmrClient) -> list[dict]:
+    """List compact summaries of every codelist across all agencies."""
+    return [
+        {
+            "id": codelist.id,
+            "agency": codelist.agency,
+            "version": codelist.version,
+            "name": codelist.name,
+            "description": codelist.description,
+            "code_count": len(codelist.codes),
+        }
+        for codelist in client.list_all_codelists()
+    ]
 
 
 def get_codelist(

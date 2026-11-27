@@ -8,16 +8,20 @@ which was empirically verified to correctly union codes rather than
 destructively replace them.
 """
 
+import asyncio
 import uuid
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
+from mcp.shared.memory import create_connected_server_and_client_session
 from pysdmx.errors import Invalid
 from pysdmx.io import write_sdmx
 from pysdmx.io.format import Format
 from pysdmx.model import Code, Codelist
 
 import codelists
+import server
 from fmr_client import FmrClient
 
 AGENCY = "BIS"
@@ -63,6 +67,17 @@ def test_create_update_codelist_workflow(fmr_client):
 
     listed = codelists.list_codelists(fmr_client, AGENCY)
     assert any(cl["id"] == codelist_id for cl in listed)
+
+    listed_all = codelists.list_all_codelists(fmr_client)
+    summary = next(cl for cl in listed_all if cl["id"] == codelist_id)
+    assert summary == {
+        "id": codelist_id,
+        "agency": AGENCY,
+        "version": "1.0",
+        "name": "MCP test codelist",
+        "description": None,
+        "code_count": 2,
+    }
 
     with pytest.raises(ValueError, match="already exists"):
         codelists.update_codelist(
@@ -141,6 +156,34 @@ def test_list_codelists_tolerates_numeric_parent(monkeypatch):
     assert [code.id for code in listed[0].codes] == ["034"]
 
 
+def test_list_codelists_tolerates_underscore_parent(monkeypatch):
+    payload = write_sdmx(
+        Codelist(
+            id="CL_UNDERSCORE_PARENT",
+            agency=AGENCY,
+            version="1.0",
+            name="Underscore parent",
+            items=[Code(id="TOTAL", name="Total")],
+        ),
+        sdmx_format=Format.STRUCTURE_SDMX_ML_3_0,
+        prettyprint=True,
+    )
+    assert payload is not None
+    payload = payload.replace(
+        '<com:Name xml:lang="en">Total</com:Name>',
+        '<com:Name xml:lang="en">Total</com:Name><str:Parent>_T</str:Parent>',
+    )
+    response = SimpleNamespace(
+        status_code=200, text=payload, raise_for_status=lambda: None
+    )
+    monkeypatch.setattr("fmr_client.httpx.get", lambda *args, **kwargs: response)
+
+    listed = FmrClient().list_all_codelists()
+
+    assert len(listed) == 1
+    assert [code.id for code in listed[0].codes] == ["TOTAL"]
+
+
 def test_list_codelists_rejects_unrelated_schema_errors(monkeypatch):
     payload = write_sdmx(
         Codelist(
@@ -191,3 +234,70 @@ def test_list_codelists_rejects_non_numeric_parent(monkeypatch):
 
     with pytest.raises(Invalid):
         FmrClient().list_codelists(AGENCY)
+
+
+def test_list_all_codelists_returns_compact_summaries():
+    client = Mock()
+    client.list_all_codelists.return_value = [
+        Codelist(
+            id="CL_A",
+            agency="AGENCY_A",
+            version="1.0",
+            name="A codelist",
+            description="A description",
+            items=[Code(id="A", name="Alpha"), Code(id="B", name="Beta")],
+        ),
+        Codelist(
+            id="CL_B",
+            agency="AGENCY_B",
+            version="2.0",
+            name="B codelist",
+            items=[],
+        ),
+    ]
+
+    assert codelists.list_all_codelists(client) == [
+        {
+            "id": "CL_A",
+            "agency": "AGENCY_A",
+            "version": "1.0",
+            "name": "A codelist",
+            "description": "A description",
+            "code_count": 2,
+        },
+        {
+            "id": "CL_B",
+            "agency": "AGENCY_B",
+            "version": "2.0",
+            "name": "B codelist",
+            "description": None,
+            "code_count": 0,
+        },
+    ]
+
+
+def test_list_all_codelists_uses_wildcard_agency(monkeypatch):
+    response = SimpleNamespace(status_code=404, text="")
+    get = Mock(return_value=response)
+    monkeypatch.setattr("fmr_client.httpx.get", get)
+
+    assert FmrClient().list_all_codelists() == []
+    assert get.call_args.args[0].endswith("/structure/codelist/all/all/all")
+
+
+def test_list_all_codelists_mcp_discovery_and_dispatch(monkeypatch):
+    client = Mock()
+    implementation = Mock(return_value=[{"id": "CL", "code_count": 2}])
+    monkeypatch.setattr(server, "_client", lambda: client)
+    monkeypatch.setattr(codelists, "list_all_codelists", implementation)
+
+    async def check_protocol():
+        async with create_connected_server_and_client_session(server.mcp) as session:
+            tools = (await session.list_tools()).tools
+            tool = next(tool for tool in tools if tool.name == "list_all_codelists")
+            assert tool.inputSchema.get("required", []) == []
+            response = await session.call_tool("list_all_codelists", {})
+            assert not response.isError
+
+    asyncio.run(check_protocol())
+    implementation.assert_called_once_with(client)

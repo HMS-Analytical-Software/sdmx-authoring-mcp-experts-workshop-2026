@@ -33,8 +33,8 @@ from config import Settings, get_settings
 from json_types import SubmissionResultValues
 
 
-def _normalise_numeric_parents(payload: str) -> str | None:
-    """Prefix numeric Parent values so legacy FMR XML passes strict validation."""
+def _normalise_legacy_parents(payload: str) -> str | None:
+    """Prefix legacy numeric or underscore-leading Parent values."""
     root = etree.fromstring(payload.encode())
     changed = False
     for element in root.iter():
@@ -44,9 +44,12 @@ def _normalise_numeric_parents(payload: str) -> str | None:
             or element.text is None
         ):
             continue
-        if not re.fullmatch(r"[0-9]+", element.text):
+        if re.fullmatch(r"[0-9]+", element.text):
+            element.text = f"P{element.text}"
+        elif element.text.startswith("_"):
+            element.text = f"P{element.text}"
+        else:
             continue
-        element.text = f"P{element.text}"
         changed = True
     return (
         etree.tostring(root, encoding="UTF-8", xml_declaration=True).decode()
@@ -117,6 +120,10 @@ class FmrClient:
         """
         return self._list_structures("codelist", agency, Codelist)
 
+    def list_all_codelists(self) -> list[Codelist]:
+        """Return every codelist version across all agencies."""
+        return self._list_structures("codelist", "all", Codelist)
+
     def _list_structures(
         self, path: str, agency: str, artefact_type: type
     ) -> list[Any]:
@@ -141,7 +148,7 @@ class FmrClient:
                 or "[A-Za-z][A-Za-z0-9_" not in error
             ):
                 raise
-            normalised = _normalise_numeric_parents(response.text)
+            normalised = _normalise_legacy_parents(response.text)
             if normalised is None:
                 raise
             message = read_sdmx(normalised)
