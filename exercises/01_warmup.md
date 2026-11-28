@@ -134,15 +134,15 @@ The following videos show the agent’s response during one run of each prompt. 
 
 #### Prompt 1 Response
 
-[Watch the Prompt 1 response](01_warmup_files/pictures/01-prompt-structure-map-request.mp4)
+[Download the Prompt 1 response video](01_warmup_files/pictures/01-prompt-structure-map-request.mp4?raw=1)
 
 #### Prompt 2 Response
 
-[Watch the Prompt 2 response](01_warmup_files/pictures/02-prompt-mapping-assumptions.mp4)
+[Download the Prompt 2 response video](01_warmup_files/pictures/02-prompt-mapping-assumptions.mp4?raw=1)
 
 #### Prompt 3 Response
 
-[Watch the Prompt 3 response](01_warmup_files/pictures/03-prompt-create-structures.mp4)
+[Download the Prompt 3 response video](01_warmup_files/pictures/03-prompt-create-structures.mp4?raw=1)
 
 ### Hints
 
