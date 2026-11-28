@@ -80,9 +80,12 @@ Return to the SDMX Lab cockpit and open **AnythingLLM**. You may need to enter y
 
 ## Configure the User MCP Server
 
-Scroll down to the **MCP Server Configuration** section. You may need to zoom out if the settings icon is not visible on a smaller laptop display.
+Scroll down to the **MCP Server Configuration** section.
 
-Click each currently enabled MCP server and turn it off. The enabled servers should be:
+> [!IMPORTANT]
+> If the settings icon is not visible, especially on a smaller laptop display, **zoom out in your browser** until it appears.
+
+Click each currently enabled MCP server and turn it off. The following servers are expected to be enabled initially, and **must be disabled**:
 
 - **Default Sdmx Discovery**
 - **Dummy Mcp Example**
@@ -112,13 +115,14 @@ Reload the browser page with <kbd>F5</kbd>, because AnythingLLM does not display
 
 You can ignore the warning about context consumption for now; it relates to the earlier discussion of tool selection.
 
-### Exercise: Review the MCP Tools
+## Exercise 1: Review the MCP Tools
 
-Scroll through the tool list and examine the inputs and outputs. Determine:
-
-- Which types of artefacts are supported?
-- Which operations are supported?
-- Is a delete operation available?
+> [!TIP]
+> **Your task:** Scroll through the tool list and examine the inputs and outputs. Record the answers to the following questions:
+>
+> - Which types of artefacts are supported?
+> - Which operations are supported?
+> - Is a delete operation available?
 
 ## Prepare the Chat Workspace
 
@@ -136,9 +140,10 @@ Finally, verify that the MCP server is listed under **Agent Skills**.
 
 ## Create and Verify Artefacts
 
-### Exercise: Create an Agency and a Codelist
+## Exercise 2: Create an Agency and a Codelist
 
-Use the MCP server to create an agency and a codelist. The following example prompts can be used as a starting point. Because chatbot interactions are not deterministic, a particular prompt may not produce the same result every time.
+> [!TIP]
+> **Your task:** Use the MCP server to create an agency and a codelist with the example prompts below. Because chatbot interactions are not deterministic, a particular prompt may not produce the same result every time.
 
 #### Prompt 1
 
@@ -156,8 +161,8 @@ Use the MCP server to create an agency and a codelist. The following example pro
 
 Switch to FMR and check whether both actions succeeded. Confirm that the codelist contains the codes you requested. You can also open another chat and ask the agent to verify this for you.
 
-![Verify the codelist in FMR](00_set_up_environment_files/pictures/20-verify-codelist-in-fmr.png)
-
 ![Verify the agency in FMR](00_set_up_environment_files/pictures/21-verify-agency-in-fmr.png)
+
+![Verify the codelist in FMR](00_set_up_environment_files/pictures/20-verify-codelist-in-fmr.png)
 
 This completes the environment setup and the first round of exercises.
