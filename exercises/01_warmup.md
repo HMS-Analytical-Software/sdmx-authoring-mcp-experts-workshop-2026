@@ -134,24 +134,15 @@ The following videos show the agent’s response during one run of each prompt. 
 
 #### Prompt 1 Response
 
-<video controls width="100%">
-  <source src="01_warmup_files/pictures/01-prompt-structure-map-request.mp4" type="video/mp4">
-  Your browser does not support embedded video.
-</video>
+[Watch the Prompt 1 response](01_warmup_files/pictures/01-prompt-structure-map-request.mp4)
 
 #### Prompt 2 Response
 
-<video controls width="100%">
-  <source src="01_warmup_files/pictures/02-prompt-mapping-assumptions.mp4" type="video/mp4">
-  Your browser does not support embedded video.
-</video>
+[Watch the Prompt 2 response](01_warmup_files/pictures/02-prompt-mapping-assumptions.mp4)
 
 #### Prompt 3 Response
 
-<video controls width="100%">
-  <source src="01_warmup_files/pictures/03-prompt-create-structures.mp4" type="video/mp4">
-  Your browser does not support embedded video.
-</video>
+[Watch the Prompt 3 response](01_warmup_files/pictures/03-prompt-create-structures.mp4)
 
 ### Hints
 
