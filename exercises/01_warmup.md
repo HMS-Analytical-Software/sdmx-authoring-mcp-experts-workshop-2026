@@ -6,6 +6,14 @@ This exercise helps you explore the capabilities of the MCP server and understan
 
 It builds on the environment created in [Exercise 0](00_set_up_environment.md) and requires the updated MCP server to be running.
 
+## Exercise Files
+
+Download the files used in this exercise from the links below:
+
+- [`ECB_BSI.xml`](01_warmup_files/ECB_BSI.xml?raw=1) — ECB structures to import into FMR
+- [`structures_from_demo_bank.xml`](01_warmup_files/structures_from_demo_bank.xml?raw=1) — DEMO_BANK structures to import into FMR
+- [`submission.csv`](01_warmup_files/submission.csv?raw=1) — sample data used for the final mapping test
+
 ## Create the Exercise Agency
 
 First, create a dedicated agency for this exercise. This demonstrates how conveniently you can create SDMX artefacts with the MCP server.
