@@ -8,11 +8,9 @@ It builds on the environment created in [Exercise 0](00_set_up_environment.md) a
 
 ## Exercise Files
 
-Download the files used in this exercise from the links below:
+Download all exercise files in one archive:
 
-- [`ECB_BSI.xml`](01_warmup_files/ECB_BSI.xml?raw=1) — ECB structures to import into FMR
-- [`structures_from_demo_bank.xml`](01_warmup_files/structures_from_demo_bank.xml?raw=1) — DEMO_BANK structures to import into FMR
-- [`submission.csv`](01_warmup_files/submission.csv?raw=1) — sample data used for the final mapping test
+- [`exercise_files.zip`](01_warmup_files/exercise_files.zip?raw=1) — contains `ECB_BSI.xml`, `structures_from_demo_bank.xml`, and `submission.csv`
 
 ## Create the Exercise Agency
 
