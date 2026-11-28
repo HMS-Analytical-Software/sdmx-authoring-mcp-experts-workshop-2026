@@ -50,8 +50,8 @@ Import `sample_codelists.xml` into FMR:
 
 ## Exercise 1: Create Examples of Duplicate Codelists
 
-> [!TIP]
-> **Your task:** Go to the AnythingLLM chat interface and create examples of the four duplicate categories. Use the prompts below, inspect the resulting codelists, and repeat a prompt if the result is incomplete or incorrect.
+> **Your task**
+> Go to the AnythingLLM chat interface and create examples of the four duplicate categories. Use the prompts below, inspect the resulting codelists, and repeat a prompt if the result is incomplete or incorrect.
 
 ### Prompt 1: Create a Technical Duplicate
 
@@ -84,7 +84,7 @@ Import `sample_codelists.xml` into FMR:
 
 ## Optional Exercise 1: Add a Real-World Example
 
-> [!TIP]
+> **Your task**
 > Add an example from your institution that you have encountered in your daily work, and discuss it with your neighbour.
 
 ## Configure a Duplicate-Finding Agent
@@ -153,8 +153,8 @@ To set the system prompt:
 
 ## Exercise 2: Test the Agency-Limited Agent
 
-> [!TIP]
-> **Your task:** Test the agent with the examples below and with the duplicate codelists you created earlier.
+> **Your task**
+> Test the agent with the examples below and with the duplicate codelists you created earlier.
 
 ### Test Prompts
 
@@ -169,6 +169,9 @@ To set the system prompt:
 - What is its biggest limitation?
 
 ## Exercise 3: Search Across All Agencies
+
+> **Your task**
+> Replace the system prompt with Agent 2 below, test it with the same prompts, and compare its results and limitations with Agent 1.
 
 Replace the system prompt with the following instructions.
 
@@ -230,7 +233,7 @@ Test the agent with the same prompts and answer the same questions:
 
 ## Challenging Exercise: Improve the Instructions
 
-> [!TIP]
+> **Your task**
 > Find the problem in Agent 2’s instructions and improve them to produce better results. Look closely at the tools exposed by the MCP server.
 
 Replace the system prompt with your improved instructions, test the same prompts, and answer the same questions:
@@ -302,16 +305,21 @@ If you did not discover the solution independently, install these instructions n
 
 ## Final Exercise: Improve the MCP Tool Output
 
+> **Your task**
+> Extend the `list_all_codelists` output with a small code sample and update the MCP tool description so the agent knows about the new field.
+
 We will now change two parts of the MCP server to improve the output of `list_all_codelists` and, hopefully, the duplicate search results.
 
 ### Step 1: Update `codelists.py`
 
 1. Return to the AIO Sandbox.
-2. Open `codelists.py`. You can find `list_all_codelists` near the top of the file.
-3. Expand the `sdmx-authoring-mcp-experts-workshop` folder if necessary.
+2. Expand the `sdmx-authoring-mcp-experts-workshop` folder if necessary.
+3. Open `codelists.py`. You can find `list_all_codelists` near the top of the file.
 
-> [!WARNING]
-> Do not change the file in the `sdmx-audit-mcp` folder.
+   ![Review the codelist tool output change](02_finding_duplicates/pictures/08-update-codelist-tool-output.png)
+
+   > [!WARNING]
+   > Do not change the file in the `sdmx-audit-mcp` folder.
 
 The current function returns a compact list of codelists retrieved from the FMR client:
 
@@ -383,8 +391,6 @@ def list_all_codelists() -> list[dict]:
     return codelists.list_all_codelists(_client())
 ```
 
-![Review the codelist tool output change](02_finding_duplicates/pictures/08-update-codelist-tool-output.png)
-
 Save the file.
 
 ## Restart the MCP Server Safely
@@ -429,6 +435,9 @@ Repeat this restart process whenever you change the MCP server code.
 
 ## Exercise 4: Verify the Tool Change
 
+> **Your task**
+> Ask the agent to verify the tool change by actually calling `list_all_codelists`.
+
 Ask the agent:
 
 > Does `list_all_codelists` now also return the first five codes of each codelist? Please verify this by actually calling the tool.
@@ -436,6 +445,9 @@ Ask the agent:
 It should confirm that the tool now returns the additional codes.
 
 ## Exercise 5: Re-Test the Duplicate Search
+
+> **Your task**
+> Run the duplicate-search prompts again and evaluate whether the additional code samples improve the results.
 
 Run the duplicate-search prompts again and check whether the results have improved.
 

@@ -52,8 +52,8 @@ First, create a dedicated agency for this exercise. This demonstrates how conven
 
 ## Exercise 1: Analyse the Uploaded Structures
 
-> [!TIP]
-> **Your task:** Ask AnythingLLM to explain the uploaded data structures instead of inspecting them manually in FMR. The exact response may differ from the example shown here.
+> **Your task**
+> Ask AnythingLLM to explain the uploaded data structures instead of inspecting them manually in FMR. The exact response may differ from the example shown here.
 
 Use this prompt:
 
@@ -89,6 +89,9 @@ For the next exercise, increase the tool-call limit.
 ![Increase the tool-call limit to 20](01_warmup_files/pictures/12-increase-tool-call-limit.png)
 
 ## Exercise 2: Create a Structure Map
+
+> **Your task**
+> Use the three prompts below to create a structure map and the required representation maps between the two DEMO_BANK data structure definitions. Check the result in FMR.
 
 The following example conversation explores the capabilities and limits of the agent. It resulted in a structure map between `DEMO_BANK:DSD_BANK_REPORT` and `DEMO_BANK:DSD_BSI_COLLECTION_DEMO`.
 
@@ -178,12 +181,12 @@ The following videos show the agent’s response during one run of each prompt. 
 
 ## Optional Exercise 1: Generalise the Bank-Specific Mapping
 
-> [!TIP]
+> **Your optional task**
 > The `CUSTOMER_SEGMENT` to `BS_COUNT_SECTOR` representation map is likely to be bank-specific even for `PERSONAL` and `CORPORATE`. Try to generalise it so that `PERSONAL` and `CORPORATE` are mapped independently of the originating bank, while `SME` still applies only to `BANK_B`.
 
 ## Optional Exercise 2: Map to the ECB Data Structure
 
-> [!TIP]
+> **Your optional task**
 > Try to create a mapping between `DEMO_BANK:DSD_BSI_COLLECTION_DEMO` and `ECB:ECB_BSI1`. Consider the following questions:
 >
 > - Is any information missing?

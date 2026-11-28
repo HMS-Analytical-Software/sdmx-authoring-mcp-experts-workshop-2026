@@ -117,8 +117,8 @@ You can ignore the warning about context consumption for now; it relates to the 
 
 ## Exercise 1: Review the MCP Tools
 
-> [!TIP]
-> **Your task:** Scroll through the tool list and examine the inputs and outputs. Record the answers to the following questions:
+> **Your task**
+> Scroll through the tool list and examine the inputs and outputs. Record the answers to the following questions:
 >
 > - Which types of artefacts are supported?
 > - Which operations are supported?
@@ -142,8 +142,8 @@ Finally, verify that the MCP server is listed under **Agent Skills**.
 
 ## Exercise 2: Create an Agency and a Codelist
 
-> [!TIP]
-> **Your task:** Use the MCP server to create an agency and a codelist with the example prompts below. Because chatbot interactions are not deterministic, a particular prompt may not produce the same result every time.
+> **Your task**
+> Use the MCP server to create an agency and a codelist with the example prompts below. Because chatbot interactions are not deterministic, a particular prompt may not produce the same result every time.
 
 #### Prompt 1
 
