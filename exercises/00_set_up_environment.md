@@ -2,13 +2,13 @@
 
 ## Overview
 
-The purpose of this first exercise is to set up your SDMx Lab workspace with the MCP server contained in this repository. Some manual steps are required because the current SDMx Lab uses an older version of the MCP server.
+The purpose of this first exercise is to set up your SDMx lab workspace with the MCP server contained in this repository. Some manual steps are required because the current SDMx lab uses an older version of the MCP server.
 
 These steps show how to use the integrated AIO Sandbox to create and update MCP servers that can be activated and tested in AnythingLLM. This server is also an example of how to use `pysdmx` to connect to FMR. You will also become familiar with different settings and factors to consider when configuring an agent. These settings are specific to AnythingLLM, but they illustrate the types of decisions that may also be relevant in other applications.
 
 ## Open VS Code in the AIO Sandbox
 
-1. Open your SDMx Lab instance and log in with your own credentials.
+1. Open your SDMx lab instance and log in with your own credentials.
 2. Scroll down to **AIO Sandbox** and click **Open** for **VSCode Server**.
 
    ![Open VS Code in the AIO Sandbox](00_set_up_environment_files/pictures/01-open-vscode-in-aio-sandbox.png)
@@ -55,9 +55,9 @@ The result should look similar to the following screenshot. Make sure that port 
 
 ## Open AnythingLLM
 
-Return to the SDMx Lab cockpit and open **AnythingLLM**. You may need to enter your password again.
+Return to the SDMx lab cockpit and open **AnythingLLM**. You may need to enter your password again.
 
-![Open AnythingLLM from the SDMx Lab cockpit](00_set_up_environment_files/pictures/06-open-anythingllm.png)
+![Open AnythingLLM from the SDMx lab cockpit](00_set_up_environment_files/pictures/06-open-anythingllm.png)
 
 ## Configure Agent Skills
 
@@ -101,7 +101,7 @@ You should see a success message after each server is stopped.
 
 ![Confirm that an MCP server was stopped](00_set_up_environment_files/pictures/12-confirm-mcp-server-stopped.png)
 
-Now select the user MCP server slot named **Experimental User Mcp 3001**. This slot is a port placeholder for your own MCP servers running in the SDMx Lab AIO Sandbox. AnythingLLM does not currently allow MCP servers to be configured dynamically, so three slots with fixed ports have been preconfigured. You can use ports `3001`, `3002`, and `3003`. In this exercise, we use `3001`, as configured when starting the server.
+Now select the user MCP server slot named **Experimental User Mcp 3001**. This slot is a port placeholder for your own MCP servers running in the SDMx lab AIO Sandbox. AnythingLLM does not currently allow MCP servers to be configured dynamically, so three slots with fixed ports have been preconfigured. You can use ports `3001`, `3002`, and `3003`. In this exercise, we use `3001`, as configured when starting the server.
 
 ![Start Experimental User Mcp 3001](00_set_up_environment_files/pictures/13-start-user-mcp-3001.png)
 

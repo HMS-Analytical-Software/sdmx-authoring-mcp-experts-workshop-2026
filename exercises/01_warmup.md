@@ -30,9 +30,9 @@ First, create a dedicated agency for this exercise. This demonstrates how conven
 
 ## Upload the Example Structures to FMR
 
-1. Open FMR from the SDMx Lab cockpit.
+1. Open FMR from the SDMx lab cockpit.
 
-   ![Open FMR from the SDMx Lab cockpit](01_warmup_files/pictures/04-open-fmr.png)
+   ![Open FMR from the SDMx lab cockpit](01_warmup_files/pictures/04-open-fmr.png)
 
 2. Click **Load Structures** in the upper-right corner.
 
@@ -160,9 +160,9 @@ The following videos show the agent’s response during one run of each prompt. 
 - The mappings from `CUSTOMER_SEGMENT` to `BS_COUNT_SECTOR` must be bank-specific, at least for the value `SME`.
 
 > [!CAUTION]
-> Actual responses will differ. You can start a new chat or check the results in FMR at any time. This exercise requires some familiarity with structure maps and representation maps. If you need help, ask a neighbour, consult the [SDMx documentation](https://docs.sdmx.org/3.1/), ask **SDMX Nestor**, or ask the chat interface to explain the concepts.
+> Actual responses will differ. You can start a new chat or check the results in FMR at any time. This exercise requires some familiarity with structure maps and representation maps. If you need help, ask a neighbour, consult the [SDMx documentation](https://docs.sdmx.org/3.1/), ask **SDMx Nestor**, or ask the chat interface to explain the concepts.
 
-![Open SDMX Nestor for assistance](01_warmup_files/pictures/13-open-sdmx-nestor.png)
+![Open SDMx Nestor for assistance](01_warmup_files/pictures/13-open-sdmx-nestor.png)
 
 ## Final Acceptance Test
 
