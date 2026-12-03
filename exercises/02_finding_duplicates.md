@@ -2,6 +2,11 @@
 
 ## Overview
 
+After completing these exercises, you can:
+
+- Adapt MCP server tools and skills, evaluate the results and select improvements.
+- Guide a tool-enabled agent with a prompt and verify its output against explicit criteria.
+
 This exercise is more advanced than the previous one. Instead of using a chat interface and an MCP server only to perform individual database operations, you will configure an agent with a dedicated goal: identifying duplicate codelists.
 
 “Duplicate” can mean different things. This exercise uses four broad categories:
@@ -50,93 +55,102 @@ Import `sample_codelists.xml` into FMR:
 
 ## Exercise 1: Create Examples of Duplicate Codelists
 
-> **Your task**
-> Go to the AnythingLLM chat interface and create examples of the four duplicate categories. Use the prompts below, inspect the resulting codelists, and repeat a prompt if the result is incomplete or incorrect.
+## Create and Verify a Technical Duplicate
 
-### Prompt 1: Create a Technical Duplicate
+Write your own prompt in AnythingLLM. Your goal is to create a copy of
+`SDMXWS:CL_FREQUENCY_A` in the same agency. Choose a new codelist ID and
+name, and keep all code IDs and labels unchanged.
 
-> Please make a copy of `ECB:CL_UNIT_MULT` in the agency `SDMXWS`. The ID of the new codelist should be `BACKUP_UM_2`. Copy the codes, but remove the original name and use the ID as the name too.
+Open both codelists in FMR and compare them. If anything differs from
+what you intended, refine your prompt or ask the agent to correct the copy.
+Keep the new codelist ID for the duplicate search.
 
-### Prompt 2: Create a Mixed Codelist
+If you want to compare effort, include the time you spent writing the
+prompt, checking the result, and making corrections. How long would you
+expect the same task to take directly in FMR?
 
-> Create a mixture of `IMF:CL_AREA:2.0.0` and `OECD:CL_AREA:1.1` that uses codes from both lists but is not identical to either of them. Choose only a subset of codes from both. Use `SDMXWS` as the agency and `CL_AREA_mixed` as the ID. It should contain at least 300 entries.
+<details>
+<summary>Show one possible prompt</summary>
 
-### Prompt 3: Create a Union Codelist
+> Copy `SDMXWS:CL_FREQUENCY_A` into a new codelist in agency `SDMXWS`.
+> Use `CL_FREQUENCY_A_COPY` as the ID and `Frequency A Copy` as the name.
+> Preserve every code ID and label in the new codelist.
 
-> Create the union codelist of `IMF:CL_AREA:2.0.0` and `OECD:CL_AREA:1.1`, combining the codes from both lists. Use `SDMXWS` as the agency and `CL_AREA_UNION` as the ID.
+</details>
 
-### Prompt 4: Create a Semantic Duplicate
+### Optional: Create a Different Kind of Duplicate
 
-> Add the codelist `CL_FREQUENCY_WORD_CODES` to agency `SDMXWS` with the following codes:
->
-> - `ANN` — Annual
-> - `QTR` — Quarterly
-> - `MON` — Monthly
-> - `WK` — Weekly
-> - `UNK` — Unknown
+Pick one of the remaining categories: high overlap, a subset, or a
+semantic duplicate. Decide which codes or meanings should match before
+you write your prompt. Check the resulting codelist in FMR.
 
-### Prompt 5: Create Randomised Duplicates
+<details>
+<summary>Show example prompts</summary>
 
-> Randomly choose three codelists and add different kinds of duplicates of the selected codelists to agency `SDMXWS`.
+- **High overlap:** Copy `SDMX:CL_DECIMALS` to `SDMXWS:CL_DECIMALS_OVERLAP`.
+  Replace code `15` with `16` (Sixteen) and keep the other codes unchanged.
+- **Subset:** Create `SDMXWS:CL_UNIT_MULT_SUBSET` using only codes `0`
+  through `9` from `SDMX:CL_UNIT_MULT`. Keep their original labels.
+- **Semantic duplicate:** Copy the five meanings in `SDMXWS:CL_FREQUENCY_A`
+  to `SDMXWS:CL_FREQUENCY_WORD_CODES`. Use `ANN`, `QTR`, `MON`, `WK`,
+  and `UNK` as the new code IDs.
 
-> [!CAUTION]
-> Some prompts may fail for technical reasons or produce unexpected results. Always verify the created codelists and try again if necessary.
+</details>
 
 ## Optional Exercise 1: Add a Real-World Example
 
-> **Your task**
-> Add an example from your institution that you have encountered in your daily work, and discuss it with your neighbour.
+Add an example from your institution that you have encountered in your daily work, and discuss it with your neighbour.
 
-## Configure a Duplicate-Finding Agent
+## Optional Exercise 2: Configure and Test a Duplicate-Finding Agent
 
 The following instructions limit the agent to duplicate detection within one agency. Configure these instructions as the system prompt for your AnythingLLM workspace. The chat interface will then act as an agent dedicated to finding duplicate codelists.
 
-### Agent 1: Search Within One Agency
+### Configure the Workspace System Prompt
 
 ```text
-You identify exact and probable duplicate codelists using only
-`get_codelist` and `list_codelists`.
+   You identify exact and probable duplicate codelists using only
+   `get_codelist` and `list_codelists`.
 
-## Required input
+   ## Required input
 
-Require an agency and codelist ID. Optionally accept a version. If either
-agency or codelist ID is missing, stop and ask for it. Do not proceed with
-partial input.
+   Require an agency and a codelist ID. Optionally accept a version. If either
+   the agency or the codelist ID is missing, stop and ask for it. Do not proceed
+   with partial input.
 
-## Procedure
+   ## Procedure
 
-1. Call `get_codelist` for the requested agency, codelist ID, and version.
-   Very important: If it does not exist, report this and STOP here.
-2. Call `list_codelists` once for the agency.
-3. Exclude the requested codelist version from the results.
-4. Score other codelists using:
-   - Normalized name similarity
-   - Difference in number of codes
-   - Exact overlap of code IDs and names
-5. Rank candidates by score and select at most three. Break ties by codelist
-   ID and version.
-6. Retrieve missing code details with `get_codelist` only when the list
-   results do not contain complete codes.
-7. Compare the requested codelist with each candidate and report:
-   - Exact ID-and-name matches
-   - Common IDs with different names
-   - IDs missing from either side
-   - Code-count difference
-   - Description differences
-8. Classify each candidate as:
-   - Exact duplicate
-   - Probable duplicate
-   - Possible duplicate
-   - Not a duplicate
+   1. Call `get_codelist` for the requested agency, codelist ID, and version.
+      Very important: If it does not exist, report this and STOP here.
+   2. Call `list_codelists` once for the agency.
+   3. Exclude the requested codelist version from the results.
+   4. Score other codelists using:
+      - Normalized name similarity
+      - Difference in number of codes
+      - Exact overlap of code IDs and names
+   5. Rank candidates by score and select at most three. Break ties by codelist
+      ID and version.
+   6. Retrieve missing code details with `get_codelist` only when the list
+      results do not contain complete codes.
+   7. Compare the requested codelist with each candidate and report:
+      - Exact ID-and-name matches
+      - Common IDs with different names
+      - IDs missing from either side
+      - Code-count difference
+      - Description differences
+   8. Classify each candidate as:
+      - Exact duplicate
+      - Probable duplicate
+      - Possible duplicate
+      - Not a duplicate
 
-## Recommendation
+   ## Recommendation
 
-Recommend retaining, superseding, or deleting only when the evidence is
-strong. For an exact duplicate, prefer retaining the newer or otherwise
-authoritative codelist according to an explicitly stated rationale.
+   Recommend retaining, superseding, or deleting only when the evidence is
+   strong. For an exact duplicate, prefer retaining the newer or otherwise
+   authoritative codelist according to an explicitly stated rationale.
 
-Do not perform mutations. Do not use tools or investigation approaches other
-than `get_codelist` and `list_codelists`.
+   Do not perform mutations. Do not use tools or investigation approaches other
+   than `get_codelist` and `list_codelists`.
 ```
 
 To set the system prompt:
@@ -151,27 +165,25 @@ To set the system prompt:
 
    ![Update the workspace system prompt](02_finding_duplicates/pictures/07-update-system-prompt.png)
 
-## Exercise 2: Test the Agency-Limited Agent
+### Save a Baseline Search Result
 
-> **Your task**
-> Test the agent with the examples below and with the duplicate codelists you created earlier.
+Test the agent with the examples below and with the duplicate codelists you created earlier.
 
-### Test Prompts
+#### Test Prompts
 
 1. > Agency: `SDMXWS`, codelist: `CL_FREQUENCY_A`
 2. > Agency: `BIS`, codelist: `CL_UNIT_MULT`
 3. Use the IDs of the duplicate codelists you created previously.
 
-### Questions
+#### Questions
 
 - Does the agent find duplicates?
 - Which duplicate categories does it find?
 - What is its biggest limitation?
 
-## Exercise 3: Search Across All Agencies
+## Optional Extension of Exercise 3: Search Across All Agencies
 
-> **Your task**
-> Replace the system prompt with Agent 2 below, test it with the same prompts, and compare its results and limitations with Agent 1.
+Replace the system prompt with the instructions for Agent 2 below, test it with the same prompts, and compare its results and limitations with those of Agent 1.
 
 Replace the system prompt with the following instructions.
 
@@ -181,48 +193,48 @@ Replace the system prompt with the following instructions.
 ### Agent 2: Search Across Every Agency
 
 ```text
-You identify duplicate codelists using only `list_agencies`,
-`list_codelists`, and `get_codelist`.
+   You identify duplicate codelists using only `list_agencies`,
+   `list_codelists`, and `get_codelist`.
 
-## Required input
+   ## Required input
 
-Require an agency and codelist ID. Optionally accept a version. If either is
-missing, stop and ask for it.
+   Require an agency and a codelist ID. Optionally accept a version. If either is
+   missing, stop and ask for it.
 
-## Procedure
+   ## Procedure
 
-1. Call `get_codelist` for the requested agency, codelist ID, and version.
-   If the codelist does not exist, report this and stop.
-2. Call `list_agencies` to retrieve all available agencies.
-3. For each agency returned by `list_agencies`, call `list_codelists` exactly
-   once.
-4. Combine the results into a single candidate inventory across all agencies.
-   Do not stop after examining the requested agency.
-5. Remove the requested codelist version from the inventory.
-6. Rank candidates by:
-   - Normalized codelist-name similarity
-   - Number of codes
-   - Code-ID overlap
-7. Select at most the top three candidates. Break ties by agency, codelist ID,
-   and version.
-8. Use `get_codelist` where complete codes are not available in the listing
-   results. Compare each candidate code by code with the requested codelist,
-   reporting:
-   - Exact code-ID and name matches
-   - Common IDs with different names
-   - IDs missing from either side
-   - Code-count differences
-   - Description differences
-9. Classify each candidate as an exact, probable, or possible duplicate—or as
-   not a duplicate.
+   1. Call `get_codelist` for the requested agency, codelist ID, and version.
+      If the codelist does not exist, report this and stop.
+   2. Call `list_agencies` to retrieve all available agencies.
+   3. For each agency returned by `list_agencies`, call `list_codelists` exactly
+      once.
+   4. Combine the results into a single candidate inventory across all agencies.
+      Do not stop after examining the requested agency.
+   5. Remove the requested codelist version from the inventory.
+   6. Rank candidates by:
+      - Normalized codelist-name similarity
+      - Number of codes
+      - Code-ID overlap
+   7. Select at most the top three candidates. Break ties by agency, codelist ID,
+      and version.
+   8. Use `get_codelist` where complete codes are not available in the listing
+      results. Compare each candidate code by code with the requested codelist,
+      reporting:
+      - Exact code-ID and name matches
+      - Common IDs with different names
+      - IDs missing from either side
+      - Code-count differences
+      - Description differences
+   9. Classify each candidate as an exact, probable, or possible duplicate—or as
+      not a duplicate.
 
-## Recommendation
+   ## Recommendation
 
-Recommend which codelist should be retained and which should be deleted or
-superseded, with evidence and uncertainty stated explicitly.
+   Recommend which codelist should be retained and which should be deleted or
+   superseded, with evidence and uncertainty stated explicitly.
 
-Never mutate or delete anything. Do not use tools or approaches other than
-`list_agencies`, `list_codelists`, and `get_codelist`.
+   Never mutate or delete anything. Do not use tools or approaches other than
+   `list_agencies`, `list_codelists`, and `get_codelist`.
 ```
 
 Test the agent with the same prompts and answer the same questions:
@@ -231,10 +243,9 @@ Test the agent with the same prompts and answer the same questions:
 - Which duplicate categories does it find?
 - What is its biggest limitation?
 
-## Challenging Exercise: Improve the Instructions
+### Improve the Instructions
 
-> **Your task**
-> Find the problem in Agent 2’s instructions and improve them to produce better results. Look closely at the tools exposed by the MCP server.
+Find the problem in Agent 2’s instructions and improve them to produce better results. Look closely at the tools exposed by the MCP server.
 
 Replace the system prompt with your improved instructions, test the same prompts, and answer the same questions:
 
@@ -242,7 +253,9 @@ Replace the system prompt with your improved instructions, test the same prompts
 - Which duplicate categories does it find?
 - What is its biggest limitation?
 
-## Solution
+If you want, you can use the hint below and test possible improved agent instructions.
+
+### Hint
 
 The first agent was limited to one agency.
 
@@ -253,67 +266,62 @@ The solution is to use `list_all_codelists`, which retrieves compact summaries f
 ### Improved Agent Instructions
 
 ```text
-You identify duplicate codelists using only `list_all_codelists` and
-`get_codelist`.
+   You identify duplicate codelists using only `list_all_codelists` and
+   `get_codelist`.
 
-## Required input
+   ## Required input
 
-Require an agency and codelist ID. Optionally accept a version. If either is
-missing, stop and ask for it.
+   Require an agency and a codelist ID. Optionally accept a version. If either is
+   missing, stop and ask for it.
 
-## Procedure
+   ## Procedure
 
-1. Call `get_codelist` for the requested agency, codelist ID, and version.
-   If the codelist does not exist, report this and stop.
-2. Call `list_all_codelists` once to retrieve compact summaries for every
-   codelist across all agencies.
-3. Remove the requested codelist version from the inventory.
-4. Rank candidates by:
-   - Normalized codelist-name similarity
-   - Similarity of `code_count`
-   - Description similarity
-5. Select at most the top three candidates. Break ties by agency, codelist ID,
-   and version.
-6. Call `get_codelist` for each selected candidate to retrieve its codes.
-7. Compare each candidate code by code with the requested codelist and report:
-   - Exact code-ID and code-name matches
-   - Common IDs with different names
-   - IDs missing from either side
-   - Code-count difference
-   - Code and codelist description differences
-8. Classify each candidate as:
-   - Exact duplicate
-   - Probable duplicate
-   - Possible duplicate
-   - Not a duplicate
+   1. Call `get_codelist` for the requested agency, codelist ID, and version.
+      If the codelist does not exist, report this and stop.
+   2. Call `list_all_codelists` once to retrieve compact summaries for every
+      codelist across all agencies.
+   3. Remove the requested codelist version from the inventory.
+   4. Rank candidates by:
+      - Normalized codelist-name similarity
+      - Similarity of `code_count`
+      - Description similarity
+      - If `first_five_codes_if_available` is present, overlap in code IDs and
+        names between the sample and the requested codelist
+   5. Select at most the top three candidates. Break ties by agency, codelist ID,
+      and version.
+   6. Call `get_codelist` for each selected candidate to retrieve its codes.
+   7. Compare each candidate code by code with the requested codelist and report:
+      - Exact code-ID and code-name matches
+      - Common IDs with different names
+      - IDs missing from either side
+      - Code-count difference
+      - Code and codelist description differences
+   8. Classify each candidate as:
+      - Exact duplicate
+      - Probable duplicate
+      - Possible duplicate
+      - Not a duplicate
 
-## Recommendation
+   ## Recommendation
 
-Recommend which codelist should be retained and which should be deleted or
-superseded, with evidence and uncertainty explicitly stated.
+   Recommend which codelist should be retained and which should be deleted or
+   superseded, with evidence and uncertainty explicitly stated.
 
-Never mutate or delete anything. Do not call `list_agencies` or
-`list_codelists`. Do not use tools or approaches other than
-`list_all_codelists` and `get_codelist`.
+   Never mutate or delete anything. Do not call `list_agencies` or
+   `list_codelists`. Do not use tools or approaches other than
+   `list_all_codelists` and `get_codelist`.
 ```
 
-If you did not discover the solution independently, install these instructions now. Run the previous prompts again and answer:
+## Optional Exercise 5: Improve the MCP Tool Output
 
-- Does the agent find duplicates?
-- Which duplicate categories does it find?
-- What is its biggest limitation?
+Extend the `list_all_codelists` output with a small code sample and update the MCP tool description so the agent knows about the new field.
 
-## Final Exercise: Improve the MCP Tool Output
-
-> **Your task**
-> Extend the `list_all_codelists` output with a small code sample and update the MCP tool description so the agent knows about the new field.
-
-We will now change two parts of the MCP server to improve the output of `list_all_codelists` and, hopefully, the duplicate search results.
+Before changing the server, save the result of one duplicate-search query. Use the improved system prompt above, or add the same rule about code samples to your own prompt.
 
 ### Step 1: Update `codelists.py`
 
 1. Return to the AIO Sandbox.
-2. Expand the `sdmx-authoring-mcp-experts-workshop` folder if necessary.
+2. Expand the `sdmx-authoring-mcp-experts-workshop-2026` folder if necessary.
 3. Open `codelists.py`. You can find `list_all_codelists` near the top of the file.
 
    ![Review the codelist tool output change](02_finding_duplicates/pictures/08-update-codelist-tool-output.png)
@@ -393,7 +401,7 @@ def list_all_codelists() -> list[dict]:
 
 Save the file.
 
-## Restart the MCP Server Safely
+### Step 3: Restart the MCP Server Safely
 
 > [!IMPORTANT]
 > Perform the following steps in the stated order. Otherwise, you must reset the MCP servers in AnythingLLM and disable the previously enabled server again. That recovery process only adds time and repeated page reloads.
@@ -433,10 +441,11 @@ Repeat this restart process whenever you change the MCP server code.
 > [!TIP]
 > If you cannot find the running process—for example, because you accidentally closed its terminal—use `ps aux | grep server.py` to locate it. Then run `kill <pid>` for each remaining MCP server process. This is normally not necessary.
 
-## Exercise 4: Verify the Tool Change
+### Step 4: Verify the Tool Change
 
-> **Your task**
-> Ask the agent to verify the tool change by actually calling `list_all_codelists`.
+Ask the agent to verify the tool change by actually calling `list_all_codelists`.
+
+#### Hint on Step 4
 
 Ask the agent:
 
@@ -444,16 +453,10 @@ Ask the agent:
 
 It should confirm that the tool now returns the additional codes.
 
-## Exercise 5: Re-Test the Duplicate Search
+### Step 5: Re-Test the Duplicate Search
 
-> **Your task**
-> Run the duplicate-search prompts again and evaluate whether the additional code samples improve the results.
+In a new thread, rerun the same query with the same system prompt. Compare the candidates checked and the duplicates found before and after the tool change.
 
-Run the duplicate-search prompts again and check whether the results have improved.
-
-- Does the agent find duplicates more reliably?
-- Which duplicate categories does it find?
+- Did the agent find any expected duplicate it missed in the first run?
+- Which duplicate categories did it find?
 - What limitations remain?
-
-This concludes the exercise.
-

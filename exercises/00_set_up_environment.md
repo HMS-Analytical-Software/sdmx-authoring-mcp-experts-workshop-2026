@@ -2,11 +2,17 @@
 
 ## Overview
 
-The purpose of this first exercise is to set up your SDMx lab workspace with the MCP server contained in this repository. Some manual steps are required because the current SDMx lab uses an older version of the MCP server.
+After this exercise, you can:
 
-These steps show how to use the integrated AIO Sandbox to create and update MCP servers that can be activated and tested in AnythingLLM. This server is also an example of how to use `pysdmx` to connect to FMR. You will also become familiar with different settings and factors to consider when configuring an agent. These settings are specific to AnythingLLM, but they illustrate the types of decisions that may also be relevant in other applications.
+- Start and enable the workshop MCP server in AnythingLLM and verify its connection to FMR with a tool call.
 
-## Open VS Code in the AIO Sandbox
+The purpose of this first exercise is to set up your SDMx lab workspace with the MCP server contained in this repository. This enables you to adapt the MCP server during the following exercises. It is installed in parallel to the existing default MCP server in the lab.
+
+These steps show how to use the integrated AIO Sandbox to create and update MCP servers that can be activated and tested in AnythingLLM. This server is also an example of how to use `pysdmx` to connect to FMR. You will become familiar with different settings and factors to consider when configuring an agent. These settings are specific to AnythingLLM, but they illustrate the types of decisions that may also be relevant in other applications.
+
+## Clone and Start the MCP Server
+
+### Open VS Code in the AIO Sandbox
 
 1. Open your SDMx lab instance and log in with your own credentials.
 2. Scroll down to **AIO Sandbox** and click **Open** for **VSCode Server**.
@@ -15,7 +21,7 @@ These steps show how to use the integrated AIO Sandbox to create and update MCP 
 
    A new tab will open. You may need to enter your login credentials again.
 
-## Clone the MCP Server Repository
+### Clone the MCP Server Repository
 
 In VS Code, open a new terminal by pressing <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>, or by selecting **Terminal > New Terminal** from the menu. Depending on your screen size, the menu may appear at the top or on the left side of the window.
 
@@ -29,9 +35,9 @@ git clone https://github.com/HMS-Analytical-Software/sdmx-authoring-mcp-experts-
 
 ![Clone the repository](00_set_up_environment_files/pictures/03-clone-repository.png)
 
-## Configure the Environment
+### Configure the Environment
 
-Copy the `.env` file from the outdated server. The old version of the MCP server is also running in the AIO Sandbox, so we can reuse its configuration. The second command changes the port to one of the ports reserved for individual user applications in AnythingLLM:
+Run the Bash script below by copying it into the terminal and pressing <kbd>Enter</kbd>. It copies the `.env` file from the existing server. That server also runs in the AIO Sandbox, so we can reuse its configuration, but we have to change the port number our exercise server uses. The second command sets the port to one available in the SDMx lab’s AnythingLLM agent settings.
 
 ```bash
 cp ./sdmx-audit-mcp/.env ./sdmx-authoring-mcp-experts-workshop-2026/.env
@@ -40,9 +46,9 @@ sed -i 's/^PORT=.*/PORT=3001/' ./sdmx-authoring-mcp-experts-workshop-2026/.env
 
 ![Copy the environment configuration and set port 3001](00_set_up_environment_files/pictures/04-copy-environment-configuration.png)
 
-## Start the MCP Server
+### Start the MCP Server
 
-Change to the repository directory and start the MCP server. This is a simple Python application managed with `uv` and based on FastMCP.
+Run the Bash script below by copying it into the terminal and pressing <kbd>Enter</kbd>. It changes to the repository directory and starts the MCP server. The MCP server is a Python application managed with `uv` and based on FastMCP.
 
 ```bash
 cd sdmx-authoring-mcp-experts-workshop-2026/
@@ -53,13 +59,15 @@ The result should look similar to the following screenshot. Make sure that port 
 
 ![MCP server running on port 3001](00_set_up_environment_files/pictures/05-start-mcp-server.png)
 
-## Open AnythingLLM
+## Enable the New MCP Server in AnythingLLM
+
+### Open AnythingLLM
 
 Return to the SDMx lab cockpit and open **AnythingLLM**. You may need to enter your password again.
 
 ![Open AnythingLLM from the SDMx lab cockpit](00_set_up_environment_files/pictures/06-open-anythingllm.png)
 
-## Configure Agent Skills
+### Configure Agent Skills
 
 1. Open **Settings** in AnythingLLM.
 
@@ -78,20 +86,20 @@ Return to the SDMx lab cockpit and open **AnythingLLM**. You may need to enter y
 
    ![Verify that the other agent skills are disabled](00_set_up_environment_files/pictures/10-verify-agent-skills-disabled.png)
 
-## Configure the User MCP Server
+### Configure the New MCP Server
 
 Scroll down to the **MCP Server Configuration** section.
 
 > [!IMPORTANT]
 > If the settings icon is not visible, especially on a smaller laptop display, **zoom out in your browser** until it appears.
 
-Click each currently enabled MCP server and turn it off. The following servers are expected to be enabled initially, and **must be disabled**:
+Click each currently enabled MCP server and turn it off. The following servers are expected to be enabled initially and **must be disabled**:
 
 - **Default Sdmx Discovery**
 - **Dummy Mcp Example**
 - **Experimental Sdmx Audit Tools**
 
-You may need to reload the page to see the resulting changes. **Experimental Sdmx Audit Tools** is the old version of this MCP server and contains tools only for agencies and codelists. The updated version supports additional artefacts, such as data structure definitions, concept schemes, and structure maps.
+You may need to reload the page to see the resulting changes. **Experimental Sdmx Audit Tools** is the default version of this MCP server and contains tools only for agencies and codelists. The exercise version supports additional artefacts, such as data structure definitions, concept schemes, and structure maps.
 
 If prompted, click **OK** to confirm that you want to stop each MCP server.
 
@@ -115,16 +123,11 @@ Reload the browser page with <kbd>F5</kbd>, because AnythingLLM does not display
 
 You can ignore the warning about context consumption for now; it relates to the earlier discussion of tool selection.
 
-## Exercise 1: Review the MCP Tools
+## Test the Connection
 
-> **Your task**
-> Scroll through the tool list and examine the inputs and outputs. Record the answers to the following questions:
->
-> - Which types of artefacts are supported?
-> - Which operations are supported?
-> - Is a delete operation available?
+We'll use a simple prompt to test that the MCP server is working properly and has access to FMR.
 
-## Prepare the Chat Workspace
+### Open a New Thread in AnythingLLM
 
 Return to the AnythingLLM chat interface using the return icon at the bottom left.
 
@@ -138,31 +141,11 @@ Finally, verify that the MCP server is listed under **Agent Skills**.
 
 ![Verify that the MCP server is available in the chat](00_set_up_environment_files/pictures/17-verify-mcp-server-in-chat.png)
 
-## Create and Verify Artefacts
+### Verify the Connection to FMR
 
-## Exercise 2: Create an Agency and a Codelist
+Paste the following prompt in the thread and send it. 
 
-> **Your task**
-> Use the MCP server to create an agency and a codelist with the example prompts below. Because chatbot interactions are not deterministic, a particular prompt may not produce the same result every time.
+> Call `list_agencies` with `parent_agency=SDMX` and report the ID of one returned agency.
 
-#### Prompt 1
-
-> Create an agency `MCP_SERVER_TEST` under the parent agency `SDMX`.
-
-![Agency creation result](00_set_up_environment_files/pictures/18-create-agency-result.png)
-
-#### Prompt 2
-
-> Create a codelist in agency `MCP_SERVER_TEST`. ID: `TEST_CODELIST`. Copy the codes from `SDMX:CL_CONF_STATUS`.
-
-![Codelist creation result](00_set_up_environment_files/pictures/19-create-codelist-result.png)
-
-### Verify the Results in FMR
-
-Switch to FMR and check whether both actions succeeded. Confirm that the codelist contains the codes you requested. You can also open another chat and ask the agent to verify this for you.
-
-![Verify the agency in FMR](00_set_up_environment_files/pictures/21-verify-agency-in-fmr.png)
-
-![Verify the codelist in FMR](00_set_up_environment_files/pictures/20-verify-codelist-in-fmr.png)
-
-This completes the environment setup and the first round of exercises.
+Check that the agent called the tool and that you can find the same
+agency in FMR.
