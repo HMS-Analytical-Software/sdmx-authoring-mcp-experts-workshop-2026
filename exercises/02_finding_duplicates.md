@@ -55,8 +55,6 @@ Import `sample_codelists.xml` into FMR:
 
 ## Exercise 1: Create Examples of Duplicate Codelists
 
-## Create and Verify a Technical Duplicate
-
 Write your own prompt in AnythingLLM. Your goal is to create a copy of
 `SDMXWS:CL_FREQUENCY_A` in the same agency. Choose a new codelist ID and
 name, and keep all code IDs and labels unchanged.
@@ -168,8 +166,6 @@ To set the system prompt:
 ### Save a Baseline Search Result
 
 Test the agent with the examples below and with the duplicate codelists you created earlier.
-
-#### Test Prompts
 
 1. > Agency: `SDMXWS`, codelist: `CL_FREQUENCY_A`
 2. > Agency: `BIS`, codelist: `CL_UNIT_MULT`

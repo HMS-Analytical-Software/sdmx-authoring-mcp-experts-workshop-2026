@@ -5,6 +5,7 @@
 After this exercise, you can:
 
 - Start and enable the workshop MCP server in AnythingLLM and verify its connection to FMR with a tool call.
+- Use the tools in the SDMx lab and choose the right tool for each task.
 
 The purpose of this first exercise is to set up your SDMx lab workspace with the MCP server contained in this repository. This enables you to adapt the MCP server during the following exercises. It is installed in parallel to the existing default MCP server in the lab.
 

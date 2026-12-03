@@ -5,6 +5,7 @@
 After this exercise, you can:
 
 - Select an MCP tool for a task and verify which claims in an agent’s response are supported by the available evidence.
+- Inspect structures and navigate FMR.
 
 In the optional mapping exercise, you can use follow-up prompts to
 supply missing mapping rules and validate the resulting map in FMR.
@@ -22,6 +23,8 @@ Open the Agent Skills settings for *Experimental User Mcp 3001* again, then scro
 
 ## Prepare FMR for the Warm-up
 
+In this exercise, you will use your knowledge of the MCP tools to create an agency in FMR and upload metadata for use in the following exercise.
+
 ### Create Agencies through the MCP Server and Prepare FMR
 
 First, create a dedicated agency for this exercise using the MCP server.
@@ -32,19 +35,13 @@ First, create a dedicated agency for this exercise using the MCP server.
 
 2. Adapt the example prompt to name the MCP tool you selected. Send it and verify in FMR that the agency was created.
 
-   > Create an agency `DEMO_BANK` with version `1.0` under the parent agency `SDMX`.
-
-   ![Create the DEMO_BANK agency](01_warmup_files/pictures/02-create-demo-bank-agency.png)
+   > Create an agency `DEMO_BANK` with version `1.0` under the parent agency `SDMX` by calling `insert the tool here`.
 
    ![Verify the DEMO_BANK agency in FMR](01_warmup_files/pictures/03-verify-demo-bank-agency.png)
 
 ### Import Example Structures
 
-Download all exercise files:
-
-- [`ECB_BSI.xml`](01_warmup_files/ECB_BSI.xml?raw=1)
-- [`structures_from_demo_bank.xml`](01_warmup_files/structures_from_demo_bank.xml?raw=1)
-- [`submission.csv`](01_warmup_files/submission.csv?raw=1) (for the optional mapping exercise)
+Download all exercise files from the zip file [exercise_files.zip](01_warmup_files/exercise_files.zip?raw=1) and unzip them.
 
 Upload the exercise structures to FMR:
 
@@ -56,7 +53,7 @@ Upload the exercise structures to FMR:
 
    ![Click Load Structures](01_warmup_files/pictures/05-load-structures.png)
 
-3. Select `ECB_BSI.xml` from the exercise files. You may need to download it first (see [Import Example Structures](#import-example-structures)). Leave **Action** set to **Replace**, then click **Import Content**.
+3. Select `ECB_BSI.xml` from the exercise files. Leave **Action** set to **Replace**, then click **Import Content**.
 
    ![Upload ECB_BSI.xml](01_warmup_files/pictures/06-import-ecb-structures.png)
 
@@ -89,7 +86,7 @@ You should be able to answer the following questions:
 - What is the relationship between the three data structure definitions? Which one is the most granular?
 - What is a balance sheet item?
 - What is the difference between `DEMO_BANK:DSD_BANK_REPORT` and `DEMO_BANK:DSD_BSI_COLLECTION_DEMO`?
-- Pick one claim from the agent’s response and check it against an uploaded DSD. Which field or component supports it, or what evidence is missing?
+- Pick one claim from the agent’s response and check it against an uploaded DSD. Which field or component supports it, or is there unsupported information in the agent’s response?
 
 ## Optional Exercise 1: Create a Structure Map
 
