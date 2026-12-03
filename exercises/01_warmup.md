@@ -2,33 +2,48 @@
 
 ## Overview
 
-This exercise helps you explore the capabilities of the MCP server and understand its limitations when you allow the AI to make too many assumptions.
+After this exercise, you can:
 
-It builds on the environment created in [Exercise 0](00_set_up_environment.md) and requires the updated MCP server to be running.
+- Select an MCP tool for a task and verify which claims in an agent’s response are supported by the available evidence.
+- Inspect structures and navigate FMR.
 
-## Exercise Files
+In the optional mapping exercise, you can use follow-up prompts to
+supply missing mapping rules and validate the resulting map in FMR.
 
-Download all exercise files in one archive:
+The exercise builds on the environment created in [Exercise 0](00_set_up_environment.md) and requires the updated MCP server to be running.
 
-- [`exercise_files.zip`](01_warmup_files/exercise_files.zip?raw=1) — contains `ECB_BSI.xml`, `structures_from_demo_bank.xml`, and `submission.csv`
+## Exercise 1: Review the MCP Tools
 
-## Create the Exercise Agency
+Open the Agent Skills settings for *Experimental User Mcp 3001* again, then scroll through the tool list and examine the inputs and outputs. Answer the following questions yourself:
 
-First, create a dedicated agency for this exercise. This demonstrates how conveniently you can create SDMx artefacts with the MCP server.
+- Which types of artefacts are supported?
+- Which operations are supported?
+- Is a delete operation available?
+- Which tool would you use to create the exercise agency?
+
+## Prepare FMR for the Warm-up
+
+In this exercise, you will use your knowledge of the MCP tools to create an agency in FMR and upload metadata for use in the following exercise.
+
+### Create Agencies through the MCP Server and Prepare FMR
+
+First, create a dedicated agency for this exercise using the MCP server.
 
 1. Create a new thread in AnythingLLM.
 
    ![Create a new AnythingLLM thread](01_warmup_files/pictures/01-create-a-new-thread.png)
 
-2. Enter the following prompt and verify in FMR that the agency was created:
+2. Adapt the example prompt to name the MCP tool you selected. Send it and verify in FMR that the agency was created.
 
-   > Create an agency `DEMO_BANK` with version `1.0` under the parent agency `SDMX`.
-
-   ![Create the DEMO_BANK agency](01_warmup_files/pictures/02-create-demo-bank-agency.png)
+   > Create an agency `DEMO_BANK` with version `1.0` under the parent agency `SDMX` by calling `insert the tool here`.
 
    ![Verify the DEMO_BANK agency in FMR](01_warmup_files/pictures/03-verify-demo-bank-agency.png)
 
-## Upload the Example Structures to FMR
+### Import Example Structures
+
+Download all exercise files from the zip file [exercise_files.zip](01_warmup_files/exercise_files.zip?raw=1) and unzip them.
+
+Upload the exercise structures to FMR:
 
 1. Open FMR from the SDMx lab cockpit.
 
@@ -38,11 +53,11 @@ First, create a dedicated agency for this exercise. This demonstrates how conven
 
    ![Click Load Structures](01_warmup_files/pictures/05-load-structures.png)
 
-3. Select `ECB_BSI.xml` from the exercise files. You may need to download it first. Leave **Action** set to **Replace**, then click **Import Content**.
+3. Select `ECB_BSI.xml` from the exercise files. Leave **Action** set to **Replace**, then click **Import Content**.
 
    ![Upload ECB_BSI.xml](01_warmup_files/pictures/06-import-ecb-structures.png)
 
-4. You can ignore the warning about invalid structures. These are category schemes that are not needed for this exercise. Click **Commit** to import the valid structures.
+4. Click **Commit** to import the valid structures. 
 
    ![Review the ECB import warning and commit](01_warmup_files/pictures/07-confirm-ecb-import.png)
 
@@ -50,10 +65,11 @@ First, create a dedicated agency for this exercise. This demonstrates how conven
 
    ![Review the DEMO_BANK import submission report](01_warmup_files/pictures/08-import-demo-bank-structures.png)
 
-## Exercise 1: Analyse the Uploaded Structures
+   If the step shows an error, instruct your agent to fix the error or manually inspect and fix the problems with the agency in FMR.
 
-> **Your task**
-> Ask AnythingLLM to explain the uploaded data structures instead of inspecting them manually in FMR. The exact response may differ from the example shown here.
+## Exercise 2: Analyse the Uploaded Structures
+
+Ask AnythingLLM to explain the structure and purpose of the uploaded data structures (`DEMO_BANK:DSD_BANK_REPORT`, `DEMO_BANK:DSD_BSI_COLLECTION_DEMO`, and `ECB:ECB_BSI1`). The exact response may differ from the example shown here.
 
 Use this prompt:
 
@@ -63,17 +79,26 @@ Use this prompt:
 
 Then try a follow-up prompt such as:
 
-> Can you explain the term Balance Sheet Items so that I have enough information to understand the ECB data structure?
+> Can you explain the term “balance sheet items” so that I have enough information to understand the ECB data structure?
 
 You should be able to answer the following questions:
 
-- What is the relationship between the three data structure definitions? Which one is more granular?
-- What is a Balance Sheet Item?
+- What is the relationship between the three data structure definitions? Which one is the most granular?
+- What is a balance sheet item?
 - What is the difference between `DEMO_BANK:DSD_BANK_REPORT` and `DEMO_BANK:DSD_BSI_COLLECTION_DEMO`?
+- Pick one claim from the agent’s response and check it against an uploaded DSD. Which field or component supports it, or is there unsupported information in the agent’s response?
 
-## Increase the Tool-Call Limit
+## Optional Exercise 1: Create a Structure Map
 
-For the next exercise, increase the tool-call limit.
+The goal of this exercise is to create a structure map between `DEMO_BANK:DSD_BANK_REPORT` and `DEMO_BANK:DSD_BSI_COLLECTION_DEMO`, including the required representation maps, that allows you to upload `submission.csv` to FMR and validate the mapping.
+
+First, follow the prompts below and inspect the outputs after each step. Analyse why the agent did what it did and which explicit information or assumption it used.
+
+If you’re interested, you can generalise the prompt in [Generalise the Bank-Specific Mapping](#generalise-the-bank-specific-mapping) or create a mapping with your own prompts in [Optional Exercise 2](#optional-exercise-2-map-to-the-ecb-data-structure).
+
+### Increase the Tool-Call Limit
+
+For this exercise, we have to increase the tool-call limit.
 
 1. Return to the agent settings using the same process as in Exercise 0.
 
@@ -88,14 +113,6 @@ For the next exercise, increase the tool-call limit.
 
 ![Increase the tool-call limit to 20](01_warmup_files/pictures/12-increase-tool-call-limit.png)
 
-## Exercise 2: Create a Structure Map
-
-> **Your task**
-> Use the three prompts below to create a structure map and the required representation maps between the two DEMO_BANK data structure definitions. Check the result in FMR.
-
-The following example conversation explores the capabilities and limits of the agent. It resulted in a structure map between `DEMO_BANK:DSD_BANK_REPORT` and `DEMO_BANK:DSD_BSI_COLLECTION_DEMO`.
-
-The goal is to create a structure map, including the required representation maps, that allows you to upload `submission.csv` to FMR and validate the mapping.
 
 ### Prompt 1: Request the Mapping
 
@@ -164,7 +181,7 @@ The following videos show the agent’s response during one run of each prompt. 
 
 ![Open SDMx Nestor for assistance](01_warmup_files/pictures/13-open-sdmx-nestor.png)
 
-## Final Acceptance Test
+### Final Acceptance Test
 
 1. Open **Structure Maps** in FMR.
 2. Select the structure map and click **Test Mapping**.
@@ -179,17 +196,15 @@ The following videos show the agent’s response during one run of each prompt. 
 
    ![Review the mapping test results](01_warmup_files/pictures/16-review-mapping-test-results.png)
 
-## Optional Exercise 1: Generalise the Bank-Specific Mapping
+### Generalise the Bank-Specific Mapping
 
-> **Your optional task**
-> The `CUSTOMER_SEGMENT` to `BS_COUNT_SECTOR` representation map is likely to be bank-specific even for `PERSONAL` and `CORPORATE`. Try to generalise it so that `PERSONAL` and `CORPORATE` are mapped independently of the originating bank, while `SME` still applies only to `BANK_B`.
+The `CUSTOMER_SEGMENT` to `BS_COUNT_SECTOR` representation map is likely to be bank-specific even for `PERSONAL` and `CORPORATE`. Try to generalise it so that `PERSONAL` and `CORPORATE` are mapped independently of the originating bank, while `SME` still applies only to `BANK_B`.
 
 ## Optional Exercise 2: Map to the ECB Data Structure
 
-> **Your optional task**
-> Try to create a mapping between `DEMO_BANK:DSD_BSI_COLLECTION_DEMO` and `ECB:ECB_BSI1`. Consider the following questions:
->
-> - Is any information missing?
-> - Can all required operations be covered by structure maps and representation maps?
-> - Does it make semantic sense to perform this mapping?
-> - How could `DSD_BSI_COLLECTION_DEMO` be extended for this purpose?
+Try to create a mapping between `DEMO_BANK:DSD_BSI_COLLECTION_DEMO` and `ECB:ECB_BSI1`. Consider the following questions:
+
+- Is any information missing?
+- Can all required operations be covered by structure maps and representation maps?
+- Does it make semantic sense to perform this mapping?
+- How could `DSD_BSI_COLLECTION_DEMO` be extended for this purpose?
